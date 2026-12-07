@@ -59,14 +59,9 @@ namespace OLED_Sleeper.UI.ViewModels
         private bool _isDirty;
 
         /// <summary>
-        /// The text displayed in the main window's title bar.
+        /// Indicates whether the save button is confirming a save that has just finished.
         /// </summary>
-        private string _windowTitle = Strings.MainWindow_Title;
-
-        /// <summary>
-        /// The text displayed on the save button.
-        /// </summary>
-        private string _saveButtonText = Strings.MainWindow_SaveSettings;
+        private bool _isConfirmingSave;
 
         /// <summary>
         /// Indicates whether the workspace is currently loading.
@@ -116,27 +111,34 @@ namespace OLED_Sleeper.UI.ViewModels
                 if (_isDirty == value) return;
                 _isDirty = value;
                 OnPropertyChanged();
-                WindowTitle = Strings.MainWindow_Title + (_isDirty ? "*" : "");
+                OnPropertyChanged(nameof(WindowTitle));
             }
         }
 
         /// <summary>
-        /// Gets or sets the text for the main window's title bar. Includes a '*' when changes are unsaved.
+        /// Gets the text for the main window's title bar. Includes a '*' when changes are unsaved.
         /// </summary>
-        public string WindowTitle
+        public string WindowTitle => Strings.MainWindow_Title + (IsDirty ? "*" : "");
+
+        /// <summary>
+        /// Gets a value indicating whether the save button is confirming a save that has just finished.
+        /// </summary>
+        public bool IsConfirmingSave
         {
-            get => _windowTitle;
-            set { _windowTitle = value; OnPropertyChanged(); }
+            get => _isConfirmingSave;
+            private set
+            {
+                if (_isConfirmingSave == value) return;
+                _isConfirmingSave = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SaveButtonText));
+            }
         }
 
         /// <summary>
-        /// Gets or sets the text for the save button (e.g., "Save Settings" or "Saved!").
+        /// Gets the text for the save button (e.g., "Save Settings" or "Saved!").
         /// </summary>
-        public string SaveButtonText
-        {
-            get => _saveButtonText;
-            set { _saveButtonText = value; OnPropertyChanged(); }
-        }
+        public string SaveButtonText => IsConfirmingSave ? Strings.MainWindow_Saved : Strings.MainWindow_SaveSettings;
 
         /// <summary>
         /// The collection of monitor view models to be displayed in the layout view.
@@ -285,9 +287,9 @@ namespace OLED_Sleeper.UI.ViewModels
         /// </summary>
         private async Task ProvideSaveFeedbackAsync()
         {
-            SaveButtonText = Strings.MainWindow_Saved;
+            IsConfirmingSave = true;
             await Task.Delay(2000);
-            SaveButtonText = Strings.MainWindow_SaveSettings;
+            IsConfirmingSave = false;
         }
 
         // --- Monitor Update Helpers ---

@@ -184,11 +184,20 @@ stays lit behind the black overlay.</value>
   <data name="UnsavedChanges_ExitQuestion" xml:space="preserve">
     <value>You have unsaved changes. Would you like to save them before exiting?</value>
   </data>
-  <data name="Tray_ShowSettings" xml:space="preserve">
-    <value>Show Settings</value>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Tray_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Tray_WindowsDefault" xml:space="preserve">
+    <value>Windows default</value>
   </data>
   <data name="Tray_RunAtStartup" xml:space="preserve">
-    <value>Run at Startup</value>
+    <value>Run at startup</value>
   </data>
   <data name="Tray_Exit" xml:space="preserve">
     <value>Exit</value>

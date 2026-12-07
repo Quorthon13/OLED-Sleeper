@@ -83,6 +83,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             services.AddSingleton<IMonitorLayoutService, MonitorLayoutService>();
             services.AddSingleton<IMonitorSettingsFileService, MonitorSettingsFileService>();
             services.AddSingleton<IMonitorIdleDetectionService, MonitorIdleDetectionService>();
+            services.AddSingleton<ILanguageService, LanguageService>();
             services.AddSingleton<MainViewModel>();
             services.AddSingleton<MainWindow>();
             services.AddSingleton<ITrayIconService, TrayIconService>();

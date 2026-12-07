@@ -9,6 +9,7 @@
         xmlns:views="clr-namespace:OLED_Sleeper.UI.Views"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}"
+        Language="{Binding Language, Source={x:Static loc:LocalizedText.Instance}}"
         d:DataContext="{d:DesignInstance viewModels1:MainViewModel}"
         Height="650" Width="800" MinHeight="500" MinWidth="700"
         FontFamily="Bahnschrift"
@@ -17,6 +18,8 @@
         AllowsTransparency="True"
         WindowChrome.IsHitTestVisibleInChrome="True"
         Icon="/Assets/icon.ico">
+
+    <!-- The Language binding above also updates view model text when the language changes. -->
 
     <Window.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />

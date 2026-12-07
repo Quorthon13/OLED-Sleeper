@@ -412,11 +412,11 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
 
-                            <!-- Value TextBox -->
+                            <!-- Value TextBox. ConverterCulture keeps a language change from overwriting half-typed input. -->
                             <TextBox Grid.Row="1" Grid.Column="1" x:Name="IdleValueTextBox" Width="80" Height="32" Margin="10,0,0,0"
                                      FontSize="14" Padding="8,5"
                                      Style="{StaticResource ModernTextBox}"
-                                     Text="{Binding IdleValue, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, TargetNullValue=''}" />
+                                     Text="{Binding IdleValue, ConverterCulture=en-US, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, TargetNullValue=''}" />
                         </Grid>
                     </StackPanel>
 

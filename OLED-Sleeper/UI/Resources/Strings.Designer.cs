@@ -574,7 +574,25 @@ namespace OLED_Sleeper.UI.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Run at Startup.
+        ///   Looks up a localized string similar to Language.
+        /// </summary>
+        public static string Tray_Language {
+            get {
+                return ResourceManager.GetString("Tray_Language", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open.
+        /// </summary>
+        public static string Tray_Open {
+            get {
+                return ResourceManager.GetString("Tray_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run at startup.
         /// </summary>
         public static string Tray_RunAtStartup {
             get {
@@ -583,11 +601,20 @@ namespace OLED_Sleeper.UI.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Show Settings.
+        ///   Looks up a localized string similar to Settings.
         /// </summary>
-        public static string Tray_ShowSettings {
+        public static string Tray_Settings {
             get {
-                return ResourceManager.GetString("Tray_ShowSettings", resourceCulture);
+                return ResourceManager.GetString("Tray_Settings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows default.
+        /// </summary>
+        public static string Tray_WindowsDefault {
+            get {
+                return ResourceManager.GetString("Tray_WindowsDefault", resourceCulture);
             }
         }
         

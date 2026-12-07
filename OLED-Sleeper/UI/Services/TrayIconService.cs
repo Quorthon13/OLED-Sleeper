@@ -4,16 +4,23 @@ using OLED_Sleeper.UI.Localization;
 using OLED_Sleeper.UI.Resources;
 using OLED_Sleeper.UI.Services.Interfaces;
 using Serilog;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace OLED_Sleeper.UI.Services
 {
     /// <summary>
     /// Manages the tray icon, its context menu, and related events for the application.
     /// </summary>
-    public class TrayIconService : ITrayIconService
+    public class TrayIconService(ILanguageService languageService) : ITrayIconService
     {
+        /// <summary>
+        /// The language menu items and the language each one selects. A null language follows Windows.
+        /// </summary>
+        private readonly List<(MenuItem Item, CultureInfo? Language)> _languageItems = [];
+
         private TaskbarIcon? _notifyIcon;
         private Action? _showMainWindowAction;
         private Action? _exitApplicationAction;
@@ -55,9 +62,12 @@ namespace OLED_Sleeper.UI.Services
             if (_notifyIcon == null) return;
 
             var contextMenu = new ContextMenu();
+            contextMenu.SetBinding(
+                FrameworkElement.LanguageProperty,
+                new Binding(nameof(LocalizedText.Language)) { Source = LocalizedText.Instance });
 
-            contextMenu.Items.Add(CreateShowSettingsMenuItem());
-            contextMenu.Items.Add(CreateStartupMenuItem());
+            contextMenu.Items.Add(CreateOpenMenuItem());
+            contextMenu.Items.Add(CreateSettingsMenuItem());
             contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(CreateExitMenuItem());
 
@@ -65,15 +75,80 @@ namespace OLED_Sleeper.UI.Services
         }
 
         /// <summary>
-        /// Creates the menu item used to show the main application settings window.
+        /// Creates the menu item used to show the main application window.
         /// </summary>
-        /// <returns>A configured MenuItem for showing settings.</returns>
-        private MenuItem CreateShowSettingsMenuItem()
+        /// <returns>A configured MenuItem for showing the main window.</returns>
+        private MenuItem CreateOpenMenuItem()
         {
             var item = new MenuItem();
-            item.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_ShowSettings)));
+            item.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_Open)));
             item.Click += (_, _) => _showMainWindowAction?.Invoke();
             return item;
+        }
+
+        /// <summary>
+        /// Creates the submenu that holds the application's preferences.
+        /// </summary>
+        /// <returns>A configured MenuItem for the settings submenu.</returns>
+        private MenuItem CreateSettingsMenuItem()
+        {
+            var item = new MenuItem();
+            item.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_Settings)));
+            item.Items.Add(CreateLanguageMenuItem());
+            item.Items.Add(CreateStartupMenuItem());
+            return item;
+        }
+
+        /// <summary>
+        /// Creates the submenu that lists the languages.
+        /// </summary>
+        /// <returns>A configured MenuItem for the language submenu.</returns>
+        private MenuItem CreateLanguageMenuItem()
+        {
+            var item = new MenuItem();
+            item.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_Language)));
+
+            var windowsDefaultItem = new MenuItem();
+            windowsDefaultItem.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_WindowsDefault)));
+            AddLanguageChoice(item, windowsDefaultItem, null);
+
+            foreach (var language in languageService.SupportedLanguages)
+            {
+                AddLanguageChoice(item, new MenuItem { Header = language.NativeName }, language);
+            }
+
+            UpdateLanguageCheckMarks();
+            return item;
+        }
+
+        /// <summary>
+        /// Adds a choice to the language submenu.
+        /// </summary>
+        /// <param name="languageMenu">The language submenu.</param>
+        /// <param name="item">The menu item for the choice.</param>
+        /// <param name="language">The language the item selects, or null to follow Windows.</param>
+        private void AddLanguageChoice(MenuItem languageMenu, MenuItem item, CultureInfo? language)
+        {
+            item.IsCheckable = true;
+            item.Click += (_, _) =>
+            {
+                languageService.SelectLanguage(language);
+                UpdateLanguageCheckMarks();
+            };
+
+            _languageItems.Add((item, language));
+            languageMenu.Items.Add(item);
+        }
+
+        /// <summary>
+        /// Checks the selected language and unchecks the others.
+        /// </summary>
+        private void UpdateLanguageCheckMarks()
+        {
+            foreach (var (item, language) in _languageItems)
+            {
+                item.IsChecked = Equals(language, languageService.SelectedLanguage);
+            }
         }
 
         /// <summary>
