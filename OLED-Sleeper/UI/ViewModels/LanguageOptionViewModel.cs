@@ -17,9 +17,9 @@ namespace OLED_Sleeper.UI.ViewModels
         public CultureInfo? Language { get; } = language;
 
         /// <summary>
-        /// Gets the name shown for the language.
+        /// Gets the name shown for the language, capitalized.
         /// </summary>
-        public string Name => Language?.NativeName ?? Strings.Tray_WindowsDefault;
+        public string Name => Language?.TextInfo.ToTitleCase(Language.NativeName) ?? Strings.Tray_WindowsDefault;
 
         /// <summary>
         /// Gets or sets whether this is the chosen option. Setting it notifies the view even when the value is the same.

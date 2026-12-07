@@ -171,6 +171,7 @@
             <Setter Property="IsCheckable" Value="True" />
             <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
             <Setter Property="Tag" Value="Bullet" />
+            <Setter Property="StaysOpenOnClick" Value="True" />
         </Style>
 
         <!-- Language submenu items. WPF finds these only by an explicit key. -->

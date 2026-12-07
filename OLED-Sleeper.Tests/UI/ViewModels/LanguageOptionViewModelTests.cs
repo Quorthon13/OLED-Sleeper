@@ -20,6 +20,16 @@ namespace OLED_Sleeper.Tests.UI.ViewModels
         }
 
         [Fact]
+        public void Name_WhenLanguageWritesItsNameInLowercase_IsCapitalized()
+        {
+            // Arrange
+            var option = CreateOption(CultureInfo.GetCultureInfo("pt-BR"));
+
+            // Assert
+            Assert.Equal("Português (Brasil)", option.Name);
+        }
+
+        [Fact]
         public void Name_WhenLanguageIsNull_IsWindowsDefault()
         {
             // Arrange
