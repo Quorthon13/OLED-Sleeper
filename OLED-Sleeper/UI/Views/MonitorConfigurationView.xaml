@@ -247,8 +247,8 @@
             </Style.Triggers>
         </Style>
 
-        <!-- ComboBoxItem Style -->
-        <Style TargetType="{x:Type ComboBoxItem}">
+        <!-- ModernComboBoxItem Style -->
+        <Style x:Key="ModernComboBoxItem" TargetType="{x:Type ComboBoxItem}">
             <Setter Property="SnapsToDevicePixels" Value="True" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -388,7 +388,8 @@
                                       FontSize="14" Padding="8,5"
                                       ItemsSource="{Binding TimeUnits}"
                                       SelectedItem="{Binding SelectedTimeUnit, UpdateSourceTrigger=PropertyChanged}"
-                                      Style="{StaticResource ModernComboBox}">
+                                      Style="{StaticResource ModernComboBox}"
+                                      ItemContainerStyle="{StaticResource ModernComboBoxItem}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock>
