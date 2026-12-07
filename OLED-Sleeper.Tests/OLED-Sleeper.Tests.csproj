@@ -27,4 +27,9 @@
 	<Using Include="Xunit" />
 	</ItemGroup>
 
+	<!-- The application's XAML files, for the tests that check them. -->
+	<ItemGroup>
+		<EmbeddedResource Include="..\OLED-Sleeper\**\*.xaml" Exclude="..\OLED-Sleeper\bin\**;..\OLED-Sleeper\obj\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>
