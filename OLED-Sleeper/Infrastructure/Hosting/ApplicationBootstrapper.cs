@@ -52,7 +52,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         private bool _isExiting = false;
 
         /// <summary>
-        /// Initializes the application: storage, logging, single-instance, DI, orchestrator, main window, and tray icon.
+        /// Initializes the application: storage, logging, single-instance, DI, language, orchestrator, main window, and tray icon.
         /// A second instance stops after the single-instance check and starts no services.
         /// </summary>
         public void Initialize()
@@ -72,6 +72,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             }
 
             ConfigureServices();
+            LoadLanguage();
             StartOrchestrator();
 
             SetupMainWindowService();
@@ -121,6 +122,14 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         private void ConfigureServices()
         {
             _serviceProvider = ServiceConfigurator.ConfigureServices(_applicationOptions, _storageRoot!);
+        }
+
+        /// <summary>
+        /// Applies the saved language. Runs before anything that shows text is set up.
+        /// </summary>
+        private void LoadLanguage()
+        {
+            _serviceProvider?.GetRequiredService<ILanguageService>().LoadLanguage();
         }
 
         /// <summary>
