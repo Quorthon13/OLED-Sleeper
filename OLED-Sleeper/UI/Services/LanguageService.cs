@@ -16,7 +16,11 @@ namespace OLED_Sleeper.UI.Services
         private const string LanguageFileName = "language.json";
 
         /// <inheritdoc />
-        public IReadOnlyList<CultureInfo> SupportedLanguages { get; } = [CultureInfo.GetCultureInfo("en")];
+        public IReadOnlyList<CultureInfo> SupportedLanguages { get; } =
+        [
+            CultureInfo.GetCultureInfo("en"),
+            CultureInfo.GetCultureInfo("zh-Hans")
+        ];
 
         /// <inheritdoc />
         public CultureInfo? SelectedLanguage { get; private set; }
