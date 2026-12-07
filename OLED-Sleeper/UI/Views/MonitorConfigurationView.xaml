@@ -326,9 +326,7 @@
                                 IsChecked="{Binding Behavior, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models1:MonitorBehaviorType.Blackout}, UpdateSourceTrigger=PropertyChanged}" />
                             <RadioButton Content="{loc:Text MonitorConfiguration_Dim}" GroupName="Behavior" Style="{StaticResource ModernRadioButton}" Margin="25,0,0,0"
                                 IsChecked="{Binding Behavior, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models1:MonitorBehaviorType.Dim}, UpdateSourceTrigger=PropertyChanged}"
-                                IsEnabled="{Binding IsDimBehaviorEnabled}"
-                                ToolTip="{Binding DimBehaviorTooltip}"
-                                ToolTipService.InitialShowDelay="200" />
+                                IsEnabled="{Binding IsDimBehaviorEnabled}" />
                         </StackPanel>
                         <CheckBox Content="{loc:Text MonitorConfiguration_LowerBrightness}" Style="{StaticResource ModernCheckBox}" Margin="0,12,0,0" FontSize="13"
                             IsChecked="{Binding LowerBrightnessOnBlackout, UpdateSourceTrigger=PropertyChanged}"
