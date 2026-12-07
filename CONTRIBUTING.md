@@ -87,7 +87,8 @@ The app's text is in `OLED-Sleeper/UI/Resources/Strings.resx`. To add a language
 2. Translate the text inside each `<value>`. Leave the `name` attributes and placeholders such as `{0}` as they are.
 3. Add the same code to `SupportedLanguages` in `OLED-Sleeper/UI/Services/LanguageService.cs`.
 4. Run the app and choose the language from **Settings > Language** in the tray menu to check it.
-5. Open a pull request.
+5. Optionally, add it to the installer, in `installer/OLED-Sleeper.iss`: an entry in `[Languages]` and a translation of each message in `[CustomMessages]`, where `AppCulture` is the code from step 1.
+6. Open a pull request.
 
 A partial translation is fine. Remove the entries you haven't translated, and the app shows those in English.
 
