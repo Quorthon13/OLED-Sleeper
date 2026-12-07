@@ -197,6 +197,7 @@
                   ItemsSource="{Binding LanguageItems}" UsesItemContainerTemplate="True" />
         <MenuItem Header="{loc:Text Tray_RunAtStartup}" Icon="&#xE7E8;"
                   Command="{Binding ToggleRunAtStartupCommand}"
+                  StaysOpenOnClick="True"
                   IsCheckable="True"
                   IsChecked="{Binding IsRunAtStartupEnabled, Mode=OneWay}" />
     </MenuItem>
