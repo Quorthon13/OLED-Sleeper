@@ -99,7 +99,7 @@
         <Border x:Name="MonitorLayoutContainer"
                 Background="{StaticResource SecondaryBackgroundColor}"
                 CornerRadius="8">
-            <ItemsControl ItemsSource="{Binding Monitors}">
+            <ItemsControl ItemsSource="{Binding Editor.Monitors}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Grid ClipToBounds="True" />
@@ -114,7 +114,7 @@
                         -->
                         <Border Style="{StaticResource MonitorBorderStyle}"
                                 Width="{Binding ScaledWidth}" Height="{Binding ScaledHeight}"
-                                Background="{Binding BackgroundColor}"
+                                Background="{StaticResource MonitorTileColorBrush}"
                                 CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <Border.Margin>
                                 <MultiBinding Converter="{StaticResource LeftTopToMarginConverter}">
@@ -129,7 +129,7 @@
                             </Border.InputBindings>
                             <Grid>
                                 <!-- Unsaved changes indicator -->
-                                <Ellipse Width="10" Height="10" Fill="#F5A623"
+                                <Ellipse Width="10" Height="10" Fill="{StaticResource UnsavedChangesColorBrush}"
                                          HorizontalAlignment="Right" VerticalAlignment="Top"
                                          Margin="0,5,5,0"
                                          ToolTip="{loc:Text MonitorLayout_UnsavedChanges}"

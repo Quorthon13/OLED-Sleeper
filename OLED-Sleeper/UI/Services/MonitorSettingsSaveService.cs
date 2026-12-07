@@ -1,46 +1,35 @@
 using OLED_Sleeper.Features.UserSettings.Services.Interfaces;
-using OLED_Sleeper.UI.Helpers;
-using OLED_Sleeper.UI.Resources;
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Services.Interfaces;
 using OLED_Sleeper.UI.ViewModels;
 
 namespace OLED_Sleeper.UI.Services
 {
     /// <summary>
-    /// Saves monitor settings through <see cref="IMonitorSettingsFileService"/>, reporting an invalid
-    /// configuration with a modal dialog rather than writing it.
+    /// Saves monitor settings through <see cref="IMonitorSettingsFileService"/>.
     /// </summary>
-    public class MonitorSettingsSaveService : IMonitorSettingsSaveService
+    public class MonitorSettingsSaveService(IMonitorSettingsFileService settingsService) : IMonitorSettingsSaveService
     {
-        private readonly IMonitorSettingsFileService _settingsService;
-        private readonly IDialogService _dialogService;
-
-        public MonitorSettingsSaveService(
-            IMonitorSettingsFileService settingsService,
-            IDialogService dialogService)
-        {
-            _settingsService = settingsService;
-            _dialogService = dialogService;
-        }
-
         /// <inheritdoc />
-        public bool TrySave(IReadOnlyList<MonitorLayoutViewModel> monitors)
+        public MonitorSettingsSaveResult Save(IReadOnlyList<MonitorLayoutViewModel> monitors)
         {
-            var error = MonitorSettingsValidator.BuildValidationError(monitors);
-            if (error != null)
+            var invalidMonitors = monitors.Where(m => !m.Configuration.IsValid).ToList();
+            if (invalidMonitors.Count > 0)
             {
-                _dialogService.ShowError(error, Strings.SaveError_Caption);
-                return false;
+                return new MonitorSettingsSaveResult(MonitorSettingsSaveOutcome.Invalid, invalidMonitors);
             }
 
-            _settingsService.SaveSettings(monitors.Select(m => m.Configuration.ToSettings()).ToList());
+            if (!settingsService.TrySaveSettings(monitors.Select(m => m.Configuration.ToSettings()).ToList()))
+            {
+                return new MonitorSettingsSaveResult(MonitorSettingsSaveOutcome.WriteFailed, []);
+            }
 
             foreach (var monitor in monitors)
             {
                 monitor.Configuration.MarkAsSaved();
             }
 
-            return true;
+            return new MonitorSettingsSaveResult(MonitorSettingsSaveOutcome.Saved, []);
         }
     }
 }

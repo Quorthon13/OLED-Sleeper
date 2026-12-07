@@ -5,7 +5,6 @@ using OLED_Sleeper.Features.UserSettings.Models;
 using OLED_Sleeper.Features.UserSettings.Services.Interfaces;
 using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Services;
-using OLED_Sleeper.UI.Services.Interfaces;
 using OLED_Sleeper.UI.ViewModels;
 using System.Windows;
 
@@ -14,7 +13,6 @@ namespace OLED_Sleeper.Tests.UI.Services
     public class MonitorSettingsSaveServiceTests
     {
         private readonly Mock<IMonitorSettingsFileService> _settingsServiceMock;
-        private readonly Mock<IDialogService> _dialogServiceMock;
         private readonly MonitorSettingsSaveService _service;
 
         /// <summary>The settings handed to the settings file service, or null when it was never called.</summary>
@@ -23,29 +21,28 @@ namespace OLED_Sleeper.Tests.UI.Services
         public MonitorSettingsSaveServiceTests()
         {
             _settingsServiceMock = new Mock<IMonitorSettingsFileService>();
-            _dialogServiceMock = new Mock<IDialogService>();
 
             _settingsServiceMock
-                .Setup(x => x.SaveSettings(It.IsAny<List<MonitorSettings>>()))
-                .Callback<List<MonitorSettings>>(settings => _writtenSettings = settings);
+                .Setup(x => x.TrySaveSettings(It.IsAny<List<MonitorSettings>>()))
+                .Callback<List<MonitorSettings>>(settings => _writtenSettings = settings)
+                .Returns(true);
 
-            _service = new MonitorSettingsSaveService(
-                _settingsServiceMock.Object,
-                _dialogServiceMock.Object);
+            _service = new MonitorSettingsSaveService(_settingsServiceMock.Object);
         }
 
         [Fact]
-        public void TrySave_WhenSettingsAreValid_WritesThemAndReportsSuccess()
+        public void Save_WhenSettingsAreValid_WritesThem()
         {
             // Arrange
             var monitor = CreateManagedMonitor("MON-1");
             monitor.Configuration.DimLevel = 50;
 
             // Act
-            var saved = _service.TrySave(new[] { monitor });
+            var result = _service.Save(new[] { monitor });
 
             // Assert
-            Assert.True(saved);
+            Assert.Equal(MonitorSettingsSaveOutcome.Saved, result.Outcome);
+            Assert.Empty(result.InvalidMonitors);
             Assert.NotNull(_writtenSettings);
             var entry = Assert.Single(_writtenSettings!);
             Assert.Equal("MON-1", entry.HardwareId);
@@ -53,7 +50,7 @@ namespace OLED_Sleeper.Tests.UI.Services
         }
 
         [Fact]
-        public void TrySave_WhenSettingsAreValid_MarksEveryMonitorAsSaved()
+        public void Save_WhenSettingsAreValid_MarksEveryMonitorAsSaved()
         {
             // Arrange
             var first = CreateManagedMonitor("MON-1");
@@ -62,7 +59,7 @@ namespace OLED_Sleeper.Tests.UI.Services
             Assert.True(first.Configuration.IsDirty);
 
             // Act
-            _service.TrySave(new[] { first, second });
+            _service.Save(new[] { first, second });
 
             // Assert
             Assert.False(first.Configuration.IsDirty);
@@ -70,45 +67,68 @@ namespace OLED_Sleeper.Tests.UI.Services
         }
 
         [Fact]
-        public void TrySave_WhenAManagedMonitorIsInvalid_ShowsTheErrorAndWritesNothing()
+        public void Save_WhenManagedMonitorsAreInvalid_ReturnsThemAndWritesNothing()
         {
             // Arrange
-            var monitor = CreateManagedMonitor("MON-1");
-            monitor.Configuration.IdleValue = 0;
+            var first = CreateManagedMonitor("MON-1");
+            var valid = CreateManagedMonitor("MON-2", 2);
+            var second = CreateManagedMonitor("MON-3", 3);
+            first.Configuration.IdleValue = 0;
+            valid.Configuration.DimLevel = 50;
+            second.Configuration.Behavior = MonitorBehaviorType.None;
 
             // Act
-            var saved = _service.TrySave(new[] { monitor });
+            var result = _service.Save(new[] { first, valid, second });
 
             // Assert
-            Assert.False(saved);
-            _dialogServiceMock.Verify(x => x.ShowError(It.IsAny<string>(), "Monitor Configuration Error"), Times.Once);
-            _settingsServiceMock.Verify(x => x.SaveSettings(It.IsAny<List<MonitorSettings>>()), Times.Never);
+            Assert.Equal(MonitorSettingsSaveOutcome.Invalid, result.Outcome);
+            Assert.Equal([first, second], result.InvalidMonitors);
+            Assert.True(valid.Configuration.IsDirty);
+            _settingsServiceMock.Verify(x => x.TrySaveSettings(It.IsAny<List<MonitorSettings>>()), Times.Never);
         }
 
         [Fact]
-        public void TrySave_WhenAMonitorIsInvalidButUnmanaged_SavesAnyway()
+        public void Save_WhenTheWriteFails_KeepsTheChangesUnsaved()
+        {
+            // Arrange
+            var monitor = CreateManagedMonitor("MON-1");
+            monitor.Configuration.DimLevel = 50;
+            _settingsServiceMock.Setup(x => x.TrySaveSettings(It.IsAny<List<MonitorSettings>>())).Returns(false);
+
+            // Act
+            var result = _service.Save(new[] { monitor });
+
+            // Assert
+            Assert.Equal(MonitorSettingsSaveOutcome.WriteFailed, result.Outcome);
+            Assert.Empty(result.InvalidMonitors);
+            Assert.True(monitor.Configuration.IsDirty);
+        }
+
+        [Fact]
+        public void Save_WhenAMonitorIsInvalidButUnmanaged_SavesAnyway()
         {
             // Arrange
             var monitor = CreateMonitor("MON-1");
             monitor.Configuration.IdleValue = 0;
 
             // Act
-            var saved = _service.TrySave(new[] { monitor });
+            var result = _service.Save(new[] { monitor });
 
             // Assert
-            Assert.True(saved);
-            _dialogServiceMock.Verify(x => x.ShowError(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-            _settingsServiceMock.Verify(x => x.SaveSettings(It.IsAny<List<MonitorSettings>>()), Times.Once);
+            Assert.Equal(MonitorSettingsSaveOutcome.Saved, result.Outcome);
+            Assert.Empty(result.InvalidMonitors);
+            _settingsServiceMock.Verify(x => x.TrySaveSettings(It.IsAny<List<MonitorSettings>>()), Times.Once);
         }
 
         [Fact]
-        public void TrySave_WithNoMonitors_WritesAnEmptyList()
+        public void Save_WithNoMonitors_WritesAnEmptyList()
         {
             // Act
-            var saved = _service.TrySave(Array.Empty<MonitorLayoutViewModel>());
+            var result = _service.Save(Array.Empty<MonitorLayoutViewModel>());
 
             // Assert
-            Assert.True(saved);
+            Assert.Equal(MonitorSettingsSaveOutcome.Saved, result.Outcome);
+            Assert.Empty(result.InvalidMonitors);
             Assert.NotNull(_writtenSettings);
             Assert.Empty(_writtenSettings!);
         }

@@ -1,12 +1,12 @@
 ﻿using OLED_Sleeper.Infrastructure.Runtime.Interfaces;
 using OLED_Sleeper.UI.Commands;
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Resources;
 using OLED_Sleeper.UI.Services.Interfaces;
 using Serilog;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Windows;
-using ICommand = System.Windows.Input.ICommand;
+using System.Windows.Input;
 
 namespace OLED_Sleeper.UI.ViewModels
 {
@@ -14,7 +14,7 @@ namespace OLED_Sleeper.UI.ViewModels
     /// The main ViewModel for the application's main window.
     /// It orchestrates the various services and manages the overall state of the UI.
     /// </summary>
-    public class MainViewModel : ViewModelBase, IUnsavedSettings
+    public class MainViewModel : ViewModelBase
     {
         #region Private Fields
 
@@ -29,9 +29,9 @@ namespace OLED_Sleeper.UI.ViewModels
         private readonly IMonitorLayoutService _layoutService;
 
         /// <summary>
-        /// Validates and saves the monitor settings.
+        /// Asks before unsaved changes are lost.
         /// </summary>
-        private readonly IMonitorSettingsSaveService _saveService;
+        private readonly IUnsavedSettingsService _unsavedSettingsService;
 
         /// <summary>
         /// Runs actions on the UI thread.
@@ -47,16 +47,6 @@ namespace OLED_Sleeper.UI.ViewModels
         /// The height of the container used for monitor layout calculations.
         /// </summary>
         private double _containerHeight;
-
-        /// <summary>
-        /// The currently selected monitor in the UI.
-        /// </summary>
-        private MonitorLayoutViewModel? _selectedMonitor;
-
-        /// <summary>
-        /// Indicates whether any monitor settings have unsaved changes.
-        /// </summary>
-        private bool _isDirty;
 
         /// <summary>
         /// Indicates whether the save button is confirming a save that has just finished.
@@ -79,46 +69,19 @@ namespace OLED_Sleeper.UI.ViewModels
         #region Public Properties
 
         /// <summary>
-        /// Gets or sets the currently selected monitor in the layout view. Updates selection state and notifies property changes.
+        /// Gets the monitor settings being edited.
         /// </summary>
-        public MonitorLayoutViewModel? SelectedMonitor
-        {
-            get => _selectedMonitor;
-            set
-            {
-                if (_selectedMonitor != null) { _selectedMonitor.IsSelected = false; }
-                _selectedMonitor = value;
-                if (_selectedMonitor != null) { _selectedMonitor.IsSelected = true; }
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(IsMonitorSelected));
-            }
-        }
+        public SettingsEditorViewModel Editor { get; }
 
         /// <summary>
-        /// Returns true if a monitor is currently selected in the UI.
+        /// Gets the host of the dialogs shown over the window.
         /// </summary>
-        public bool IsMonitorSelected => SelectedMonitor != null;
-
-        /// <summary>
-        /// Gets or sets a value indicating whether any monitor settings have been changed and not saved.
-        /// Updates the window title to reflect unsaved changes.
-        /// </summary>
-        public bool IsDirty
-        {
-            get => _isDirty;
-            set
-            {
-                if (_isDirty == value) return;
-                _isDirty = value;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(WindowTitle));
-            }
-        }
+        public DialogHostViewModel DialogHost { get; }
 
         /// <summary>
         /// Gets the text for the main window's title bar. Includes a '*' when changes are unsaved.
         /// </summary>
-        public string WindowTitle => Strings.MainWindow_Title + (IsDirty ? "*" : "");
+        public string WindowTitle => Strings.MainWindow_Title + (Editor.IsDirty ? "*" : "");
 
         /// <summary>
         /// Gets a value indicating whether the save button is confirming a save that has just finished.
@@ -141,11 +104,6 @@ namespace OLED_Sleeper.UI.ViewModels
         public string SaveButtonText => IsConfirmingSave ? Strings.MainWindow_Saved : Strings.MainWindow_SaveSettings;
 
         /// <summary>
-        /// The collection of monitor view models to be displayed in the layout view.
-        /// </summary>
-        public ObservableCollection<MonitorLayoutViewModel> Monitors { get; } = new ObservableCollection<MonitorLayoutViewModel>();
-
-        /// <summary>
         /// Gets or sets a value indicating whether the workspace is currently loading.
         /// </summary>
         public bool IsLoading
@@ -159,7 +117,8 @@ namespace OLED_Sleeper.UI.ViewModels
         #region Commands
 
         /// <summary>
-        /// Command to refresh the list of monitors from the system and update the UI.
+        /// Command to refresh the list of monitors from the system and update the UI. Asks first when that would lose
+        /// unsaved changes.
         /// </summary>
         public ICommand ReloadMonitorsCommand { get; }
 
@@ -174,7 +133,7 @@ namespace OLED_Sleeper.UI.ViewModels
         public ICommand SaveSettingsCommand { get; }
 
         /// <summary>
-        /// Command to discard any unsaved changes and reload monitor settings.
+        /// Command to return every monitor to its saved settings.
         /// </summary>
         public ICommand DiscardChangesCommand { get; }
 
@@ -185,18 +144,24 @@ namespace OLED_Sleeper.UI.ViewModels
         public MainViewModel(
             IWorkspaceService workspaceService,
             IMonitorLayoutService layoutService,
-            IMonitorSettingsSaveService saveService,
-            IDispatcher dispatcher)
+            IUnsavedSettingsService unsavedSettingsService,
+            IDispatcher dispatcher,
+            SettingsEditorViewModel editor,
+            DialogHostViewModel dialogHost)
         {
             _workspaceService = workspaceService;
             _layoutService = layoutService;
-            _saveService = saveService;
+            _unsavedSettingsService = unsavedSettingsService;
             _dispatcher = dispatcher;
+            Editor = editor;
+            DialogHost = dialogHost;
+
+            Editor.PropertyChanged += OnEditorPropertyChanged;
 
             SelectMonitorCommand = new RelayCommand(ExecuteSelectMonitor);
-            ReloadMonitorsCommand = new RelayCommand(RefreshMonitors);
-            SaveSettingsCommand = new AsyncRelayCommand(ExecuteSaveSettings, () => IsDirty);
-            DiscardChangesCommand = new RelayCommand(DiscardChanges, () => IsDirty);
+            ReloadMonitorsCommand = new AsyncRelayCommand(ExecuteReloadMonitors);
+            SaveSettingsCommand = new AsyncRelayCommand(ExecuteSaveSettings, () => Editor.IsDirty);
+            DiscardChangesCommand = new RelayCommand(Editor.DiscardChanges, () => Editor.IsDirty);
         }
 
         #endregion Constructor
@@ -209,14 +174,6 @@ namespace OLED_Sleeper.UI.ViewModels
         public void LoadMonitors()
         {
             LoadWorkspace(_workspaceService.BuildWorkspaceAsync);
-        }
-
-        /// <summary>
-        /// Re-scans the display set and reloads every monitor, dropping unsaved changes and the selection.
-        /// </summary>
-        public void RefreshMonitors()
-        {
-            LoadWorkspace(_workspaceService.RefreshWorkspaceAsync);
         }
 
         /// <summary>
@@ -233,26 +190,6 @@ namespace OLED_Sleeper.UI.ViewModels
             ArrangeMonitors();
         }
 
-        /// <inheritdoc />
-        public bool TrySaveChanges()
-        {
-            if (!_saveService.TrySave(Monitors)) return false;
-
-            CheckDirtyState();
-            return true;
-        }
-
-        /// <inheritdoc />
-        public void DiscardChanges()
-        {
-            foreach (var monitor in Monitors)
-            {
-                monitor.Configuration.Revert();
-            }
-
-            CheckDirtyState();
-        }
-
         #endregion Public Methods (for View Interaction)
 
         #region Command Handlers
@@ -263,15 +200,25 @@ namespace OLED_Sleeper.UI.ViewModels
         /// <param name="parameter">The monitor to select.</param>
         private void ExecuteSelectMonitor(object? parameter)
         {
-            if (parameter is MonitorLayoutViewModel monitor) { SelectedMonitor = monitor; }
+            if (parameter is MonitorLayoutViewModel monitor) { Editor.SelectedMonitor = monitor; }
         }
 
         /// <summary>
-        /// Saves the monitor settings and reports the outcome on the save button.
+        /// Re-scans the display set and reloads every monitor, unless the user keeps their unsaved changes.
+        /// </summary>
+        private async Task ExecuteReloadMonitors()
+        {
+            if (!await _unsavedSettingsService.ConfirmAsync(UnsavedChangesReason.Reload)) return;
+
+            LoadWorkspace(_workspaceService.RefreshWorkspaceAsync);
+        }
+
+        /// <summary>
+        /// Saves the monitor settings and confirms it on the save button.
         /// </summary>
         private async Task ExecuteSaveSettings()
         {
-            if (!TrySaveChanges()) return;
+            if (!await Editor.TrySaveChangesAsync()) return;
 
             await ProvideSaveFeedbackAsync();
         }
@@ -279,8 +226,6 @@ namespace OLED_Sleeper.UI.ViewModels
         #endregion Command Handlers
 
         #region Private Helper Methods
-
-        // --- Save Process Helpers ---
 
         /// <summary>
         /// Provides user feedback after saving settings by updating the save button text temporarily.
@@ -291,8 +236,6 @@ namespace OLED_Sleeper.UI.ViewModels
             await Task.Delay(2000);
             IsConfirmingSave = false;
         }
-
-        // --- Monitor Update Helpers ---
 
         /// <summary>
         /// Builds the workspace and replaces the monitor list with the result, positioned for the container
@@ -307,13 +250,11 @@ namespace OLED_Sleeper.UI.ViewModels
 
             try
             {
-                var newMonitorLayoutViewModels = await build();
+                var monitors = await build();
                 if (generation != _buildGeneration) return;
 
-                PopulateMonitors(newMonitorLayoutViewModels);
+                PopulateMonitors(monitors);
                 ArrangeMonitors();
-                SelectedMonitor = null;
-                CheckDirtyState();
                 IsLoading = false;
             }
             catch (Exception ex)
@@ -324,28 +265,18 @@ namespace OLED_Sleeper.UI.ViewModels
         }
 
         /// <summary>
-        /// Populates the Monitors collection with new view models and wires up dirty state change notifications.
+        /// Hands the monitors to the editor on the UI thread.
         /// </summary>
-        /// <param name="newViewModels">The new monitor layout view models.</param>
-        private void PopulateMonitors(ObservableCollection<MonitorLayoutViewModel> newViewModels)
+        /// <param name="monitors">The new monitor layout view models.</param>
+        private void PopulateMonitors(ObservableCollection<MonitorLayoutViewModel> monitors)
         {
             if (!_dispatcher.IsOnUiThread)
             {
-                _dispatcher.Invoke(() => PopulateMonitors(newViewModels));
+                _dispatcher.Invoke(() => PopulateMonitors(monitors));
                 return;
             }
 
-            foreach (var viewModel in Monitors)
-            {
-                viewModel.PropertyChanged -= OnMonitorPropertyChanged;
-            }
-
-            Monitors.Clear();
-            foreach (var viewModel in newViewModels)
-            {
-                viewModel.PropertyChanged += OnMonitorPropertyChanged;
-                Monitors.Add(viewModel);
-            }
+            Editor.ReplaceMonitors(monitors);
         }
 
         /// <summary>
@@ -355,26 +286,18 @@ namespace OLED_Sleeper.UI.ViewModels
         {
             if (_containerWidth <= 0 || _containerHeight <= 0) return;
 
-            _layoutService.ArrangeMonitors(Monitors, _containerWidth, _containerHeight);
+            _layoutService.ArrangeMonitors(Editor.Monitors, _containerWidth, _containerHeight);
         }
 
         /// <summary>
-        /// Re-evaluates the overall dirty state whenever one monitor's changes.
+        /// Updates the window title whenever the overall dirty state changes.
         /// </summary>
-        private void OnMonitorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(MonitorLayoutViewModel.IsDirty))
+            if (e.PropertyName == nameof(SettingsEditorViewModel.IsDirty))
             {
-                CheckDirtyState();
+                OnPropertyChanged(nameof(WindowTitle));
             }
-        }
-
-        /// <summary>
-        /// Checks if any monitor is dirty and updates the IsDirty property accordingly.
-        /// </summary>
-        private void CheckDirtyState()
-        {
-            IsDirty = Monitors.Any(m => m.IsDirty);
         }
 
         #endregion Private Helper Methods

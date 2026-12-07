@@ -1,3 +1,4 @@
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.ViewModels;
 
 namespace OLED_Sleeper.UI.Services.Interfaces
@@ -8,11 +9,11 @@ namespace OLED_Sleeper.UI.Services.Interfaces
     public interface IMonitorSettingsSaveService
     {
         /// <summary>
-        /// Validates the supplied monitors and saves them. An invalid configuration is reported to the
-        /// user and nothing is written. Saved monitors are marked as no longer holding unsaved changes.
+        /// Validates the supplied monitors and saves them. Nothing is written when any of them is invalid. Only
+        /// monitors that were written are marked as no longer holding unsaved changes.
         /// </summary>
         /// <param name="monitors">The monitors whose configuration should be saved.</param>
-        /// <returns>True when the settings were written; false when validation rejected them.</returns>
-        bool TrySave(IReadOnlyList<MonitorLayoutViewModel> monitors);
+        /// <returns>The result of the save.</returns>
+        MonitorSettingsSaveResult Save(IReadOnlyList<MonitorLayoutViewModel> monitors);
     }
 }

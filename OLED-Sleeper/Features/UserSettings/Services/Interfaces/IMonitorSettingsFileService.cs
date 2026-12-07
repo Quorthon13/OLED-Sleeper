@@ -25,6 +25,7 @@ namespace OLED_Sleeper.Features.UserSettings.Services.Interfaces
         /// save succeeded. Never throws: a failed write and a subscriber that throws are both caught and logged.
         /// </summary>
         /// <param name="settings">The list of monitor settings to save.</param>
-        void SaveSettings(List<MonitorSettings> settings);
+        /// <returns>Whether the settings were written. A subscriber that throws does not change the answer.</returns>
+        bool TrySaveSettings(List<MonitorSettings> settings);
     }
 }
