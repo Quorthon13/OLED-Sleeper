@@ -12,17 +12,13 @@ namespace OLED_Sleeper.UI.Services.Interfaces
         /// <summary>
         /// Builds the workspace by discovering monitors, loading settings, and constructing layout view models.
         /// </summary>
-        /// <param name="containerWidth">The width of the container for layout scaling.</param>
-        /// <param name="containerHeight">The height of the container for layout scaling.</param>
-        /// <returns>The layout view models for the monitors that were found.</returns>
-        Task<ObservableCollection<MonitorLayoutViewModel>> BuildWorkspaceAsync(double containerWidth, double containerHeight);
+        /// <returns>The layout view models for the monitors that were found, not yet positioned.</returns>
+        Task<ObservableCollection<MonitorLayoutViewModel>> BuildWorkspaceAsync();
 
         /// <summary>
         /// Performs a full refresh of the workspace by re-scanning the monitor list and then rebuilding the workspace.
         /// </summary>
-        /// <param name="containerWidth">The width of the container for layout scaling.</param>
-        /// <param name="containerHeight">The height of the container for layout scaling.</param>
-        /// <returns>The layout view models for the monitors that were found.</returns>
-        Task<ObservableCollection<MonitorLayoutViewModel>> RefreshWorkspaceAsync(double containerWidth, double containerHeight);
+        /// <returns>The layout view models for the monitors that were found, not yet positioned.</returns>
+        Task<ObservableCollection<MonitorLayoutViewModel>> RefreshWorkspaceAsync();
     }
 }

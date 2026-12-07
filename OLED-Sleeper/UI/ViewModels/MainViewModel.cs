@@ -18,9 +18,14 @@ namespace OLED_Sleeper.UI.ViewModels
         #region Private Fields
 
         /// <summary>
-        /// Service for building and managing the monitor workspace layout.
+        /// Loads the monitors and their saved settings.
         /// </summary>
         private readonly IWorkspaceService _workspaceService;
+
+        /// <summary>
+        /// Positions the monitors in the layout view.
+        /// </summary>
+        private readonly IMonitorLayoutService _layoutService;
 
         /// <summary>
         /// Validates and saves the monitor settings.
@@ -176,15 +181,17 @@ namespace OLED_Sleeper.UI.ViewModels
 
         public MainViewModel(
             IWorkspaceService workspaceService,
+            IMonitorLayoutService layoutService,
             IMonitorSettingsSaveService saveService,
             IDispatcher dispatcher)
         {
             _workspaceService = workspaceService;
+            _layoutService = layoutService;
             _saveService = saveService;
             _dispatcher = dispatcher;
 
             SelectMonitorCommand = new RelayCommand(ExecuteSelectMonitor);
-            ReloadMonitorsCommand = new RelayCommand(() => RefreshMonitors(false));
+            ReloadMonitorsCommand = new RelayCommand(RefreshMonitors);
             SaveSettingsCommand = new AsyncRelayCommand(ExecuteSaveSettings, () => IsDirty);
             DiscardChangesCommand = new RelayCommand(DiscardChanges, () => IsDirty);
         }
@@ -194,22 +201,33 @@ namespace OLED_Sleeper.UI.ViewModels
         #region Public Methods (for View Interaction)
 
         /// <summary>
-        /// Initiates a full refresh of the monitor list, re-scanning the display set before rebuilding the layout.
+        /// Loads every monitor from the last scan of the display set, dropping unsaved changes and the selection.
         /// </summary>
-        /// <param name="preserveSelection">Whether to reselect the current monitor once the rebuild finishes.</param>
-        public void RefreshMonitors(bool preserveSelection)
+        public void LoadMonitors()
         {
-            ApplyWorkspace(_workspaceService.RefreshWorkspaceAsync, _containerWidth, _containerHeight, preserveSelection);
+            LoadWorkspace(_workspaceService.BuildWorkspaceAsync);
         }
 
         /// <summary>
-        /// Recalculates the monitor layout based on a new container size, preserving the current selection if possible.
+        /// Re-scans the display set and reloads every monitor, dropping unsaved changes and the selection.
+        /// </summary>
+        public void RefreshMonitors()
+        {
+            LoadWorkspace(_workspaceService.RefreshWorkspaceAsync);
+        }
+
+        /// <summary>
+        /// Repositions the loaded monitors for a new container size. A size that is not positive is ignored.
         /// </summary>
         /// <param name="width">The new width of the container.</param>
         /// <param name="height">The new height of the container.</param>
         public void RecalculateLayout(double width, double height)
         {
-            ApplyWorkspace(_workspaceService.BuildWorkspaceAsync, width, height, preserveSelection: true);
+            if (width <= 0 || height <= 0) return;
+            _containerWidth = width;
+            _containerHeight = height;
+
+            ArrangeMonitors();
         }
 
         /// <inheritdoc />
@@ -274,34 +292,24 @@ namespace OLED_Sleeper.UI.ViewModels
         // --- Monitor Update Helpers ---
 
         /// <summary>
-        /// Builds the workspace and applies the result to the UI. A build superseded by a later one
-        /// leaves the monitor list untouched. Failures are logged; nothing is thrown to the caller.
+        /// Builds the workspace and replaces the monitor list with the result, positioned for the container
+        /// size at the time the build finishes. A build superseded by a later one leaves the monitor list
+        /// untouched. Failures are logged; nothing is thrown to the caller.
         /// </summary>
-        /// <param name="build">Produces the layout view models for the given container size.</param>
-        /// <param name="width">The width of the container for layout.</param>
-        /// <param name="height">The height of the container for layout.</param>
-        /// <param name="preserveSelection">Whether to reselect the current monitor once the build finishes.</param>
-        private async void ApplyWorkspace(
-            Func<double, double, Task<ObservableCollection<MonitorLayoutViewModel>>> build,
-            double width,
-            double height,
-            bool preserveSelection)
+        /// <param name="build">Produces the layout view models.</param>
+        private async void LoadWorkspace(Func<Task<ObservableCollection<MonitorLayoutViewModel>>> build)
         {
-            if (width <= 0 || height <= 0) return;
-            _containerWidth = width;
-            _containerHeight = height;
-
             var generation = ++_buildGeneration;
-            var monitorIdToRestore = preserveSelection ? SelectedMonitor?.HardwareId : null;
             IsLoading = true;
 
             try
             {
-                var newMonitorLayoutViewModels = await build(width, height);
+                var newMonitorLayoutViewModels = await build();
                 if (generation != _buildGeneration) return;
 
                 PopulateMonitors(newMonitorLayoutViewModels);
-                RestoreSelection(monitorIdToRestore);
+                ArrangeMonitors();
+                SelectedMonitor = null;
                 CheckDirtyState();
                 IsLoading = false;
             }
@@ -338,6 +346,16 @@ namespace OLED_Sleeper.UI.ViewModels
         }
 
         /// <summary>
+        /// Positions the loaded monitors for the current container size. Does nothing until a size is known.
+        /// </summary>
+        private void ArrangeMonitors()
+        {
+            if (_containerWidth <= 0 || _containerHeight <= 0) return;
+
+            _layoutService.ArrangeMonitors(Monitors, _containerWidth, _containerHeight);
+        }
+
+        /// <summary>
         /// Re-evaluates the overall dirty state whenever one monitor's changes.
         /// </summary>
         private void OnMonitorPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -346,17 +364,6 @@ namespace OLED_Sleeper.UI.ViewModels
             {
                 CheckDirtyState();
             }
-        }
-
-        /// <summary>
-        /// Restores the monitor selection based on a hardware ID.
-        /// </summary>
-        /// <param name="hardwareId">The monitor to reselect, or null to clear the selection.</param>
-        private void RestoreSelection(string? hardwareId)
-        {
-            SelectedMonitor = hardwareId != null
-                ? Monitors.FirstOrDefault(m => m.HardwareId == hardwareId)
-                : null;
         }
 
         /// <summary>

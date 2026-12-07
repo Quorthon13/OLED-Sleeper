@@ -14,6 +14,7 @@
              xmlns:converters="clr-namespace:OLED_Sleeper.UI.Converters"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800"
+             IsVisibleChanged="UserControl_IsVisibleChanged"
              SizeChanged="UserControl_SizeChanged"
              ToolTipService.InitialShowDelay="200"
              x:Name="LayoutRoot">

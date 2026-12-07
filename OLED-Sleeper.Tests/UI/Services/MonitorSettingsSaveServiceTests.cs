@@ -144,16 +144,15 @@ namespace OLED_Sleeper.Tests.UI.Services
         /// <returns>A layout view model over the described monitor.</returns>
         private static MonitorLayoutViewModel CreateMonitor(string hardwareId, int displayNumber = 1)
         {
-            var bounds = new Rect(0, 0, 1920, 1080);
             var monitorInfo = new MonitorInfo
             {
                 HardwareId = hardwareId,
                 DisplayNumber = displayNumber,
                 DeviceName = $@"\\.\DISPLAY{displayNumber}",
-                Bounds = bounds
+                Bounds = new Rect(0, 0, 1920, 1080)
             };
 
-            return new MonitorLayoutViewModel(monitorInfo, 1.0, bounds, 0, 0);
+            return new MonitorLayoutViewModel(monitorInfo);
         }
     }
 }
