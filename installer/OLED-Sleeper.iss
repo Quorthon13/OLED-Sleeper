@@ -50,14 +50,42 @@ Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
 
+; Asks for a language at the start of every install that is not silent.
+ShowLanguageDialog=yes
+
 [Languages]
-; Default language configuration.
-Name: "english"; MessagesFile: "compiler:Default.isl"
+; The languages the application ships in. Inno Setup does not allow a hyphen in a language name.
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "pt_BR"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "zh_Hans"; MessagesFile: "Languages\ChineseSimplified.isl"
+
+[CustomMessages]
+; AppCulture is the name LanguageService knows the language by.
+en.AppCulture=en
+en.StartupTask=Launch OLED Sleeper when Windows starts
+en.StartupTaskGroup=Additional options:
+en.DesktopIconTask=Create a desktop icon
+
+es.AppCulture=es
+es.StartupTask=Iniciar OLED Sleeper con Windows
+es.StartupTaskGroup=Opciones adicionales:
+es.DesktopIconTask=Crear un icono en el escritorio
+
+pt_BR.AppCulture=pt-BR
+pt_BR.StartupTask=Iniciar o OLED Sleeper com o Windows
+pt_BR.StartupTaskGroup=Opções adicionais:
+pt_BR.DesktopIconTask=Criar um ícone na área de trabalho
+
+zh_Hans.AppCulture=zh-Hans
+zh_Hans.StartupTask=开机时启动 OLED Sleeper
+zh_Hans.StartupTaskGroup=附加选项：
+zh_Hans.DesktopIconTask=创建桌面图标
 
 [Tasks]
 ; Optional installation tasks presented to the user.
-Name: "startup"; Description: "Launch OLED Sleeper when Windows starts"; GroupDescription: "Additional options:";
-Name: "desktopicon"; Description: "Create a desktop icon"; GroupDescription: "Additional shortcuts:";
+Name: "startup"; Description: "{cm:StartupTask}"; GroupDescription: "{cm:StartupTaskGroup}";
+Name: "desktopicon"; Description: "{cm:DesktopIconTask}"; GroupDescription: "{cm:AdditionalIcons}";
 
 [InstallDelete]
 ; Every install starts from default settings and no recorded brightness. Logs are deliberately kept, so a
@@ -89,6 +117,10 @@ Filename: "{app}\OLED-Sleeper.exe"; Description: "{cm:LaunchProgram,OLED Sleeper
 
 [Code]
 
+var
+  // The language of the install being upgraded. Empty when there is none, or when it did not record one.
+  PreviousLanguage: String;
+
 // Reports whether the application's autostart registry entry exists.
 function StartupIsEnabled(): Boolean;
 begin
@@ -97,8 +129,11 @@ end;
 
 // Ticks the startup task when autostart is already enabled, whether it was enabled here or from the
 // application's own toggle. Unlisted tasks keep their state.
+// Reads the previous language before this install records its own.
 procedure InitializeWizard();
 begin
+  PreviousLanguage := GetPreviousData('AppLanguage', '');
+
   if StartupIsEnabled() then
   begin
     WizardSelectTasks('startup');
@@ -115,13 +150,42 @@ begin
   end;
 end;
 
+// Records the language of this install for the next one to compare against.
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'AppLanguage', ActiveLanguage());
+end;
+
+// Starts the application in the language chosen here. A silent install, or an upgrade in the same language
+// as the last install, leaves the application's language alone.
+procedure SaveLanguagePreference();
+var
+  Directory: String;
+begin
+  if WizardSilent() or (PreviousLanguage = ActiveLanguage()) then
+  begin
+    Exit;
+  end;
+
+  Directory := ExpandConstant('{userappdata}\OLED-Sleeper');
+  if ForceDirectories(Directory) then
+  begin
+    SaveStringToFile(Directory + '\language.json', '{"Language":"' + CustomMessage('AppCulture') + '"}', False);
+  end;
+end;
+
 // Clears the autostart entry during installation only when the startup task was left unticked. The
-// [Registry] entry writes it back when the task is ticked.
+// [Registry] entry writes it back when the task is ticked. Saves the language once the files are installed.
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssInstall) and (not WizardIsTaskSelected('startup')) then
   begin
     RemoveStartupKey();
+  end;
+
+  if CurStep = ssPostInstall then
+  begin
+    SaveLanguagePreference();
   end;
 end;
 
