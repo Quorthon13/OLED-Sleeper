@@ -19,6 +19,7 @@ namespace OLED_Sleeper.UI.Services
         public IReadOnlyList<CultureInfo> SupportedLanguages { get; } =
         [
             CultureInfo.GetCultureInfo("en"),
+            CultureInfo.GetCultureInfo("es"),
             CultureInfo.GetCultureInfo("pt-BR"),
             CultureInfo.GetCultureInfo("zh-Hans")
         ];
