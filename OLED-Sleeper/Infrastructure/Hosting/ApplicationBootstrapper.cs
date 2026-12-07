@@ -19,7 +19,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
     /// Handles application startup, dependency injection, single-instance enforcement, orchestrator startup, and shutdown logic.
     /// Keeps <see cref="Application"/> subclasses lightweight and focused on WPF lifecycle events.
     /// </summary>
-    public class ApplicationBootstrapper(string[] args) : IDisposable
+    public class ApplicationBootstrapper(string[] args) : IApplicationExit, IDisposable
     {
         /// <summary>
         /// How long shutdown waits for the monitor restore to finish.
@@ -121,7 +121,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         /// </summary>
         private void ConfigureServices()
         {
-            _serviceProvider = ServiceConfigurator.ConfigureServices(_applicationOptions, _storageRoot!);
+            _serviceProvider = ServiceConfigurator.ConfigureServices(_applicationOptions, _storageRoot!, this);
         }
 
         /// <summary>
@@ -162,17 +162,14 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             if (_serviceProvider == null) return;
             _unsavedSettingsService = _serviceProvider.GetRequiredService<IUnsavedSettingsService>();
             _trayIconService = _serviceProvider.GetRequiredService<ITrayIconService>();
-            _trayIconService.Initialize(
-                () => _mainWindowService?.ShowMainWindow(),
-                RequestExit
-            );
+            _trayIconService.Initialize();
         }
 
         /// <summary>
         /// Handles the tray menu's Exit. The work is queued behind the menu's own input, so the click that
         /// picked Exit cannot answer the prompt that follows it.
         /// </summary>
-        private void RequestExit() => _ = _dispatcher.InvokeAfterInputAsync(ConfirmAndShutdown);
+        public void RequestExit() => _ = _dispatcher.InvokeAfterInputAsync(ConfirmAndShutdown);
 
         /// <summary>
         /// Shuts down unless the user cancels over unsaved settings. Only the tray exit asks; <c>OnExit</c>
