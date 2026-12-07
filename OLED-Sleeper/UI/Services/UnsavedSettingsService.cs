@@ -11,6 +11,11 @@ namespace OLED_Sleeper.UI.Services
         IUnsavedSettings unsavedSettings,
         IDialogService dialogService) : IUnsavedSettingsService
     {
+        /// <summary>
+        /// True while a prompt is open. The tray menu still works during that time.
+        /// </summary>
+        private bool _isAsking;
+
         /// <inheritdoc />
         public bool ConfirmHide() => Confirm(Strings.UnsavedChanges_HideQuestion);
 
@@ -18,13 +23,30 @@ namespace OLED_Sleeper.UI.Services
         public bool ConfirmExit() => Confirm(Strings.UnsavedChanges_ExitQuestion);
 
         /// <summary>
-        /// Prompts only when there is something to lose. Yes answers with whether the save succeeded;
-        /// No discards the changes.
+        /// Prompts only when there is something to lose. Answers false without prompting while a prompt is open.
         /// </summary>
         private bool Confirm(string question)
         {
+            if (_isAsking) return false;
+
             if (!unsavedSettings.IsDirty) return true;
 
+            _isAsking = true;
+            try
+            {
+                return Ask(question);
+            }
+            finally
+            {
+                _isAsking = false;
+            }
+        }
+
+        /// <summary>
+        /// Shows the prompt. Yes answers with whether the save succeeded; No discards the changes.
+        /// </summary>
+        private bool Ask(string question)
+        {
             var result = dialogService.AskYesNoCancel(question, Strings.UnsavedChanges_Caption);
 
             if (result == MessageBoxResult.Cancel) return false;

@@ -2,7 +2,8 @@ namespace OLED_Sleeper.UI.Services.Interfaces
 {
     /// <summary>
     /// Asks the user what to do about unsaved monitor settings before an action that would lose them.
-    /// Both members block on a modal dialog and must be called on the UI thread.
+    /// Both members block on a modal dialog and must be called on the UI thread. Only one dialog is open at a time:
+    /// a call made while the user is being asked returns false.
     /// </summary>
     public interface IUnsavedSettingsService
     {
