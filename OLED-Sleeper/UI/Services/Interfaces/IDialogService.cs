@@ -4,7 +4,7 @@ namespace OLED_Sleeper.UI.Services.Interfaces
 {
     /// <summary>
     /// Defines the contract for showing a modal dialog to the user.
-    /// Every member blocks until the user answers and must be called on the UI thread.
+    /// A member that shows a dialog blocks until the user answers. Every member must be called on the UI thread.
     /// </summary>
     public interface IDialogService
     {
@@ -22,5 +22,10 @@ namespace OLED_Sleeper.UI.Services.Interfaces
         /// <param name="message">The error to show.</param>
         /// <param name="caption">The dialog's title.</param>
         void ShowError(string message, string caption);
+
+        /// <summary>
+        /// Brings the dialog that is already open to the front and gives it the focus. Does not block.
+        /// </summary>
+        void FocusOpenDialog();
     }
 }

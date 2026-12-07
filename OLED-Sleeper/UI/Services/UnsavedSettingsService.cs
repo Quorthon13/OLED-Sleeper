@@ -23,11 +23,15 @@ namespace OLED_Sleeper.UI.Services
         public bool ConfirmExit() => Confirm(Strings.UnsavedChanges_ExitQuestion);
 
         /// <summary>
-        /// Prompts only when there is something to lose. Answers false without prompting while a prompt is open.
+        /// Prompts only when there is something to lose. While a prompt is open, focuses it and answers false.
         /// </summary>
         private bool Confirm(string question)
         {
-            if (_isAsking) return false;
+            if (_isAsking)
+            {
+                dialogService.FocusOpenDialog();
+                return false;
+            }
 
             if (!unsavedSettings.IsDirty) return true;
 

@@ -145,7 +145,7 @@ namespace OLED_Sleeper.Tests.UI.Services
         [InlineData(MessageBoxResult.Cancel, false)]
         [InlineData(MessageBoxResult.Yes, true)]
         [InlineData(MessageBoxResult.No, true)]
-        public void ConfirmExit_WhenRequestedAgainDuringThePrompt_AsksOnlyOnce(MessageBoxResult answer, bool expected)
+        public void ConfirmExit_WhenRequestedAgainDuringThePrompt_FocusesItInsteadOfAskingAgain(MessageBoxResult answer, bool expected)
         {
             // Arrange
             var nested = new List<bool>();
@@ -158,10 +158,11 @@ namespace OLED_Sleeper.Tests.UI.Services
             Assert.Equal(expected, proceed);
             Assert.Equal([false], nested);
             VerifyAsked(Times.Once());
+            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Once);
         }
 
         [Fact]
-        public void ConfirmExit_WhenAlreadyAskingAboutHiding_StopsWithoutAsking()
+        public void ConfirmExit_WhenAlreadyAskingAboutHiding_FocusesThatPrompt()
         {
             // Arrange
             var nested = new List<bool>();
@@ -173,10 +174,11 @@ namespace OLED_Sleeper.Tests.UI.Services
             // Assert
             Assert.Equal([false], nested);
             VerifyAsked(Times.Once());
+            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Once);
         }
 
         [Fact]
-        public void ConfirmExit_WhenRequestedWhileTheSaveIsBeingRejected_StopsWithoutAsking()
+        public void ConfirmExit_WhenRequestedWhileTheSaveIsBeingRejected_FocusesTheOpenDialog()
         {
             // Arrange
             var nested = new List<bool>();
@@ -192,6 +194,7 @@ namespace OLED_Sleeper.Tests.UI.Services
             // Assert
             Assert.Equal([false], nested);
             VerifyAsked(Times.Once());
+            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Once);
         }
 
         [Fact]
@@ -206,6 +209,7 @@ namespace OLED_Sleeper.Tests.UI.Services
 
             // Assert
             VerifyAsked(Times.Exactly(2));
+            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Never);
         }
 
         [Fact]

@@ -1,6 +1,8 @@
+using OLED_Sleeper.Native;
 using OLED_Sleeper.UI.Services.Interfaces;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
+using System.Windows.Interop;
 
 namespace OLED_Sleeper.UI.Services
 {
@@ -34,6 +36,22 @@ namespace OLED_Sleeper.UI.Services
             }
 
             MessageBox.Show(owner, message, caption, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+
+        /// <inheritdoc />
+        public void FocusOpenDialog()
+        {
+            var owner = Owner();
+            if (owner == null) return;
+
+            // A minimized window hides the dialogs it owns.
+            if (owner.WindowState == WindowState.Minimized)
+            {
+                owner.WindowState = WindowState.Normal;
+            }
+
+            var dialog = NativeMethods.GetWindow(new WindowInteropHelper(owner).Handle, NativeMethods.GW_ENABLEDPOPUP);
+            NativeMethods.SetForegroundWindow(dialog);
         }
 
         /// <summary>
