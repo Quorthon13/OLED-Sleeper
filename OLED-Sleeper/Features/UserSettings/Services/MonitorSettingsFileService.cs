@@ -54,22 +54,27 @@ namespace OLED_Sleeper.Features.UserSettings.Services
         }
 
         /// <inheritdoc />
-        public void SaveSettings(List<MonitorSettings> settings)
+        public bool TrySaveSettings(List<MonitorSettings> settings)
         {
+            var isWritten = false;
+
             try
             {
                 var merged = MergeWithStoredSettings(settings);
                 var document = new MonitorSettingsDocument { SchemaVersion = CurrentSchemaVersion, Monitors = merged };
 
-                if (!_fileStore.TryWrite(SettingsFileName, document)) return;
+                isWritten = _fileStore.TryWrite(SettingsFileName, document);
+                if (!isWritten) return false;
 
                 Log.Information("Saved {Count} monitor settings.", merged.Count);
                 SettingsChanged?.Invoke(settings);
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "Failed to save monitor settings.");
+                Log.Error(ex, "Failed to save monitor settings or to announce the change.");
             }
+
+            return isWritten;
         }
 
         /// <summary>

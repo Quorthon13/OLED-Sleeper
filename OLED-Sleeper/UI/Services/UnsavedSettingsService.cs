@@ -1,41 +1,40 @@
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Services.Interfaces;
-using System.Windows;
+using OLED_Sleeper.UI.ViewModels;
 
 namespace OLED_Sleeper.UI.Services
 {
     /// <summary>
-    /// Prompts through <see cref="IDialogService"/>, saving the settings on Yes and discarding them on No.
+    /// Asks with a dialog over the settings window.
     /// </summary>
     public class UnsavedSettingsService(
         IUnsavedSettings unsavedSettings,
         IDialogService dialogService) : IUnsavedSettingsService
     {
-        private const string Caption = "Unsaved Changes";
-
         /// <inheritdoc />
-        public bool ConfirmHide() =>
-            Confirm("You have unsaved changes. Would you like to save them before hiding the window?");
-
-        /// <inheritdoc />
-        public bool ConfirmExit() =>
-            Confirm("You have unsaved changes. Would you like to save them before exiting?");
-
-        /// <summary>
-        /// Prompts only when there is something to lose. Yes answers with whether the save succeeded;
-        /// No discards the changes.
-        /// </summary>
-        private bool Confirm(string question)
+        public async Task<bool> ConfirmAsync(UnsavedChangesReason reason)
         {
-            if (!unsavedSettings.IsDirty) return true;
+            if (dialogService.Dialog is UnsavedChangesPromptViewModel)
+            {
+                dialogService.BringToFront();
+                return false;
+            }
 
-            var result = dialogService.AskYesNoCancel(question, Caption);
+            var changedMonitors = unsavedSettings.ChangedMonitors;
+            if (changedMonitors.Count == 0) return true;
 
-            if (result == MessageBoxResult.Cancel) return false;
+            switch (await dialogService.ShowAsync(new UnsavedChangesPromptViewModel(changedMonitors, reason)))
+            {
+                case UnsavedChangesAnswer.Save:
+                    return await unsavedSettings.TrySaveChangesAsync();
 
-            if (result == MessageBoxResult.Yes) return unsavedSettings.TrySaveChanges();
+                case UnsavedChangesAnswer.Discard:
+                    unsavedSettings.DiscardChanges();
+                    return true;
 
-            unsavedSettings.DiscardChanges();
-            return true;
+                default:
+                    return false;
+            }
         }
     }
 }

@@ -4,10 +4,12 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:converters="clr-namespace:OLED_Sleeper.UI.Converters"
+        xmlns:loc="clr-namespace:OLED_Sleeper.UI.Localization"
         xmlns:viewModels1="clr-namespace:OLED_Sleeper.UI.ViewModels"
         xmlns:views="clr-namespace:OLED_Sleeper.UI.Views"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}"
+        Language="{Binding Language, Source={x:Static loc:LocalizedText.Instance}}"
         d:DataContext="{d:DesignInstance viewModels1:MainViewModel}"
         Height="650" Width="800" MinHeight="500" MinWidth="700"
         FontFamily="Bahnschrift"
@@ -16,6 +18,8 @@
         AllowsTransparency="True"
         WindowChrome.IsHitTestVisibleInChrome="True"
         Icon="/Assets/icon.ico">
+
+    <!-- The Language binding above also updates view model text when the language changes. -->
 
     <Window.Resources>
         <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
@@ -53,32 +57,6 @@
                     <Setter Property="Foreground" Value="White" />
                 </Trigger>
             </Style.Triggers>
-        </Style>
-
-        <Style x:Key="ModernActionButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource PrimaryForegroundColor}" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Padding" Value="15,8" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="border"
-                                Padding="{TemplateBinding Padding}"
-                                CornerRadius="5"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.5" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <Style x:Key="LoadingProgressBarStyle" TargetType="ProgressBar">
@@ -155,9 +133,9 @@
                         <TextBlock Text="{Binding WindowTitle}" Foreground="{StaticResource PrimaryForegroundColor}" Margin="10,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Style="{StaticResource WindowButtonStyle}" Content="&#xE921;" Click="MinimizeButton_Click" ToolTip="Minimize" />
-                        <Button Style="{StaticResource WindowButtonStyle}" Content="&#xE922;" Click="MaximizeButton_Click" ToolTip="Maximize" />
-                        <Button Style="{StaticResource CloseButtonStyle}" Content="&#xE8BB;" Click="CloseButton_Click" ToolTip="Close" />
+                        <Button Style="{StaticResource WindowButtonStyle}" Content="&#xE921;" Click="MinimizeButton_Click" ToolTip="{loc:Text MainWindow_Minimize}" />
+                        <Button Style="{StaticResource WindowButtonStyle}" Content="&#xE922;" Click="MaximizeButton_Click" ToolTip="{loc:Text MainWindow_Maximize}" />
+                        <Button Style="{StaticResource CloseButtonStyle}" Content="&#xE8BB;" Click="CloseButton_Click" ToolTip="{loc:Text MainWindow_Close}" />
                     </StackPanel>
                 </Grid>
 
@@ -167,27 +145,26 @@
 
                 <Border Grid.Row="2" Margin="15,0,15,15"
                         Background="{StaticResource SecondaryBackgroundColor}" CornerRadius="8"
-                        Visibility="{Binding SelectedMonitor, Converter={StaticResource NotNullToVisibilityConverter}}">
+                        Visibility="{Binding Editor.SelectedMonitor, Converter={StaticResource NotNullToVisibilityConverter}}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <views:MonitorConfigurationView Grid.Row="0" DataContext="{Binding SelectedMonitor.Configuration}" />
+                        <views:MonitorConfigurationView Grid.Row="0" DataContext="{Binding Editor.SelectedMonitor.Configuration}" />
 
-                        <Border Grid.Row="1" BorderBrush="{StaticResource SeparatorColorBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="15">
+                        <Border Grid.Row="1" Style="{StaticResource ButtonBar}" Margin="0,10,0,0">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,0">
-                                <Button Content="Discard Changes"
+                                <Button Content="{loc:Text MainWindow_DiscardChanges}"
                                         Command="{Binding DiscardChangesCommand}"
-                                        IsEnabled="{Binding IsDirty}"
-                                        Style="{StaticResource ModernActionButton}"
-                                        Background="Transparent" BorderBrush="{StaticResource SecondaryForegroundColor}" BorderThickness="1" />
+                                        IsEnabled="{Binding Editor.IsDirty}"
+                                        Style="{StaticResource OutlinedActionButton}" />
                                 <Button Content="{Binding SaveButtonText}"
                                         Command="{Binding SaveSettingsCommand}"
-                                        IsEnabled="{Binding IsDirty}"
-                                        Style="{StaticResource ModernActionButton}"
-                                        Background="{StaticResource AccentColorBrush}" Margin="15,0,0,0" />
+                                        IsEnabled="{Binding Editor.IsDirty}"
+                                        Style="{StaticResource PrimaryActionButton}"
+                                        Margin="15,0,0,0" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -195,26 +172,28 @@
 
                 <Border Grid.Row="2" MinHeight="220" Margin="15,0,15,15"
                         Background="{StaticResource SecondaryBackgroundColor}" CornerRadius="8"
-                        Visibility="{Binding SelectedMonitor, Converter={StaticResource NullToVisibilityConverter}}">
-                    <TextBlock Text="Click a monitor above to configure its settings."
+                        Visibility="{Binding Editor.SelectedMonitor, Converter={StaticResource NullToVisibilityConverter}}">
+                    <TextBlock Text="{loc:Text MainWindow_SelectMonitor}"
                                Foreground="{StaticResource SecondaryForegroundColor}" FontSize="16"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
             </Grid>
 
-            <Grid Background="#A0000000"
+            <Grid Background="{StaticResource BackdropColorBrush}"
                   Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <ProgressBar Style="{StaticResource LoadingProgressBarStyle}"
                                  IsIndeterminate="True"
                                  Width="300" />
-                    <TextBlock Text="Loading monitors..."
+                    <TextBlock Text="{loc:Text MainWindow_LoadingMonitors}"
                                Foreground="White"
                                FontSize="16"
                                Margin="0,15,0,0"
                                HorizontalAlignment="Center" />
                 </StackPanel>
             </Grid>
+
+            <views:DialogHostView DataContext="{Binding DialogHost}" />
         </Grid>
     </Border>
 </Window>

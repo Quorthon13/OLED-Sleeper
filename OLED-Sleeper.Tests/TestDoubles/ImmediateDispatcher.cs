@@ -52,11 +52,12 @@ namespace OLED_Sleeper.Tests.TestDoubles
         }
 
         /// <inheritdoc />
-        public Task InvokeAfterInputAsync(Action action)
+        public Task InvokeAfterInputAsync(Func<Task> action)
         {
             InvokeAfterInputCount++;
-            Run(action);
-            return Task.CompletedTask;
+            var task = Task.CompletedTask;
+            Run(() => task = action());
+            return task;
         }
 
         /// <summary>

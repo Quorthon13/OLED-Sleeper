@@ -16,36 +16,34 @@ namespace OLED_Sleeper.UI.Services
     {
         private readonly IMonitorInfoManager _monitorManager;
         private readonly IMonitorSettingsFileService _settingsService;
-        private readonly IMonitorLayoutService _monitorLayoutService;
 
         public WorkspaceService(
             IMonitorInfoManager monitorManager,
-            IMonitorSettingsFileService settingsService,
-            IMonitorLayoutService monitorLayoutService)
+            IMonitorSettingsFileService settingsService)
         {
             _monitorManager = monitorManager;
             _settingsService = settingsService;
-            _monitorLayoutService = monitorLayoutService;
         }
 
         /// <inheritdoc />
-        public async Task<ObservableCollection<MonitorLayoutViewModel>> BuildWorkspaceAsync(double containerWidth, double containerHeight)
+        public async Task<ObservableCollection<MonitorLayoutViewModel>> BuildWorkspaceAsync()
         {
             var monitorInfos = await _monitorManager.GetCurrentMonitorsAsync();
 
             var savedSettings = _settingsService.LoadSettings();
-            var monitorLayoutViewModels = _monitorLayoutService.CreateLayout(monitorInfos.ToList(), containerWidth, containerHeight);
+            var monitorLayoutViewModels = new ObservableCollection<MonitorLayoutViewModel>(
+                monitorInfos.Select(monitorInfo => new MonitorLayoutViewModel(monitorInfo)));
             ApplySettingsToViewModels(monitorLayoutViewModels, savedSettings);
 
             return monitorLayoutViewModels;
         }
 
         /// <inheritdoc />
-        public async Task<ObservableCollection<MonitorLayoutViewModel>> RefreshWorkspaceAsync(double containerWidth, double containerHeight)
+        public async Task<ObservableCollection<MonitorLayoutViewModel>> RefreshWorkspaceAsync()
         {
             await _monitorManager.RefreshMonitorsAsync();
 
-            return await BuildWorkspaceAsync(containerWidth, containerHeight);
+            return await BuildWorkspaceAsync();
         }
 
         /// <summary>

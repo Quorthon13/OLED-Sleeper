@@ -1,21 +1,18 @@
-﻿using OLED_Sleeper.Features.MonitorInformation.Models;
-using OLED_Sleeper.UI.ViewModels;
-using System.Collections.ObjectModel;
+﻿using OLED_Sleeper.UI.ViewModels;
 
 namespace OLED_Sleeper.UI.Services.Interfaces
 {
     /// <summary>
-    /// Defines the contract for creating monitor layout view models for the UI.
+    /// Defines the contract for positioning monitors in the layout view.
     /// </summary>
     public interface IMonitorLayoutService
     {
         /// <summary>
-        /// Creates a collection of <see cref="MonitorLayoutViewModel"/> objects for the given monitors and container size.
+        /// Scales and centers the monitors to fit the container. Only their position and size change.
         /// </summary>
-        /// <param name="monitorInfos">The list of monitor information models.</param>
+        /// <param name="monitors">The monitors to position.</param>
         /// <param name="containerWidth">The width of the container for layout.</param>
         /// <param name="containerHeight">The height of the container for layout.</param>
-        /// <returns>An observable collection of monitor layout view models.</returns>
-        ObservableCollection<MonitorLayoutViewModel> CreateLayout(List<MonitorInfo> monitorInfos, double containerWidth, double containerHeight);
+        void ArrangeMonitors(IReadOnlyList<MonitorLayoutViewModel> monitors, double containerWidth, double containerHeight);
     }
 }

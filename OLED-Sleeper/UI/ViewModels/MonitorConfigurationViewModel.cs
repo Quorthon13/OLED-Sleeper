@@ -3,6 +3,7 @@ using OLED_Sleeper.Features.MonitorInformation.Models;
 using OLED_Sleeper.Features.UserSettings.Models;
 using OLED_Sleeper.UI.Helpers;
 using OLED_Sleeper.UI.Models;
+using OLED_Sleeper.UI.Resources;
 using System.ComponentModel;
 
 namespace OLED_Sleeper.UI.ViewModels
@@ -64,13 +65,11 @@ namespace OLED_Sleeper.UI.ViewModels
         {
             get
             {
-                string baseTooltip = "Choose how the monitor reacts after the idle timer expires.\n\n" +
-                                    "• Blackout: Turns the monitor completely black.\n" +
-                                     "• Dim: Reduces the monitor's brightness using DDC/CI.";
+                string baseTooltip = Strings.MonitorConfiguration_BehaviorTooltip;
 
                 if (_monitorInfo.Capabilities?.IsSupported != true)
                 {
-                    baseTooltip = "THE SELECTED MONITOR DOES NOT SUPPORT DIMMING.\n\n" + baseTooltip;
+                    baseTooltip = $"{Strings.MonitorConfiguration_DimmingUnsupportedWarning}\n\n{baseTooltip}";
                 }
 
                 return baseTooltip;
@@ -157,16 +156,13 @@ namespace OLED_Sleeper.UI.ViewModels
         {
             get
             {
-                string baseTooltip = "Takes the monitor's own brightness down to zero\n" +
-                                     "as well as covering the screen with the black overlay.\n\n" +
-                                     "Useful on non-OLED displays, where the backlight\n" +
-                                     "stays lit behind the black overlay.";
+                string baseTooltip = Strings.MonitorConfiguration_LowerBrightnessTooltip;
 
                 if (!IsDimBehaviorEnabled)
-                    return "THE SELECTED MONITOR DOES NOT SUPPORT DIMMING.\n\n" + baseTooltip;
+                    return $"{Strings.MonitorConfiguration_DimmingUnsupportedWarning}\n\n{baseTooltip}";
 
                 if (Behavior != MonitorBehaviorType.Blackout)
-                    return "AVAILABLE ONLY WHEN BLACKOUT IS SELECTED.\n\n" + baseTooltip;
+                    return $"{Strings.MonitorConfiguration_BlackoutOnlyWarning}\n\n{baseTooltip}";
 
                 return baseTooltip;
             }
@@ -381,15 +377,18 @@ namespace OLED_Sleeper.UI.ViewModels
         /// <summary>
         /// Gets whether the current configuration is valid according to all validation rules.
         /// </summary>
-        public bool IsValid
-        {
-            get
-            {
-                if (!IsManaged) return true; // Unmanaged monitors are always "valid"
+        public bool IsValid => Errors.Count == 0;
 
-                return ValidateIdleValue() == null && ValidateActiveConditions() == null && ValidateBehavior() == null;
-            }
-        }
+        /// <summary>
+        /// Gets the error messages for the current configuration. Always empty for an unmanaged monitor.
+        /// </summary>
+        public IReadOnlyList<string> Errors =>
+            new[] { BehaviorError, IdleValueError, ActiveConditionsError }.Where(error => error.Length > 0).ToList();
+
+        /// <summary>
+        /// Gets the error messages as one text, a line each.
+        /// </summary>
+        public string ErrorText => string.Join(Environment.NewLine, Errors);
 
         /// <summary>
         /// Gets the error message for the entire object. Not used in this implementation.
@@ -435,7 +434,7 @@ namespace OLED_Sleeper.UI.ViewModels
         private string? ValidateIdleValue()
         {
             if (IdleValue == null || IdleValue <= 0)
-                return "Idle time value must be a number greater than zero.";
+                return Strings.MonitorConfiguration_IdleValueError;
             return null;
         }
 
@@ -446,7 +445,7 @@ namespace OLED_Sleeper.UI.ViewModels
         private string? ValidateActiveConditions()
         {
             if (!IsActiveOnInput && !IsActiveOnMousePosition && !IsActiveOnActiveWindow)
-                return "At least one 'Consider Active When' option must be selected.";
+                return Strings.MonitorConfiguration_ActiveConditionsError;
             return null;
         }
 
@@ -459,7 +458,7 @@ namespace OLED_Sleeper.UI.ViewModels
         private string? ValidateBehavior()
         {
             if (Behavior == MonitorBehaviorType.None)
-                return "A monitor behavior must be selected.";
+                return Strings.MonitorConfiguration_BehaviorError;
             return null;
         }
 

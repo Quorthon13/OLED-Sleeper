@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainWindow_Title" xml:space="preserve">
+    <value>OLED Sleeper 设置</value>
+  </data>
+  <data name="MainWindow_Minimize" xml:space="preserve">
+    <value>最小化</value>
+  </data>
+  <data name="MainWindow_Maximize" xml:space="preserve">
+    <value>最大化</value>
+  </data>
+  <data name="MainWindow_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="MainWindow_DiscardChanges" xml:space="preserve">
+    <value>放弃更改</value>
+  </data>
+  <data name="MainWindow_SaveSettings" xml:space="preserve">
+    <value>保存设置</value>
+  </data>
+  <data name="MainWindow_Saved" xml:space="preserve">
+    <value>已保存！</value>
+  </data>
+  <data name="MainWindow_SelectMonitor" xml:space="preserve">
+    <value>点击上方显示器以配置其设置。</value>
+  </data>
+  <data name="MainWindow_LoadingMonitors" xml:space="preserve">
+    <value>正在加载显示器...</value>
+  </data>
+  <data name="MonitorLayout_Title" xml:space="preserve">
+    <value>显示器布局</value>
+  </data>
+  <data name="MonitorLayout_ReloadMonitors" xml:space="preserve">
+    <value>重新加载显示器</value>
+  </data>
+  <data name="MonitorLayout_UnsavedChanges" xml:space="preserve">
+    <value>此显示器有未保存的更改。</value>
+  </data>
+  <data name="MonitorTitle_Plain" xml:space="preserve">
+    <value>显示器 {0}</value>
+  </data>
+  <data name="MonitorTitle_Primary" xml:space="preserve">
+    <value>显示器 {0} (主显示器)</value>
+  </data>
+  <data name="MonitorConfiguration_ManageTooltip" xml:space="preserve">
+    <value>启用或禁用此显示器的管理。</value>
+  </data>
+  <data name="MonitorConfiguration_Behavior" xml:space="preserve">
+    <value>行为</value>
+  </data>
+  <data name="MonitorConfiguration_BehaviorTooltip" xml:space="preserve">
+    <value>选择空闲计时器到期后显示器的反应方式。
+
+• 黑屏：将显示器完全变黑。
+• 调暗：使用 DDC/CI 降低显示器亮度。</value>
+  </data>
+  <data name="MonitorConfiguration_Blackout" xml:space="preserve">
+    <value>黑屏</value>
+  </data>
+  <data name="MonitorConfiguration_Dim" xml:space="preserve">
+    <value>调暗</value>
+  </data>
+  <data name="MonitorConfiguration_LowerBrightness" xml:space="preserve">
+    <value>同时将亮度设为零</value>
+  </data>
+  <data name="MonitorConfiguration_LowerBrightnessTooltip" xml:space="preserve">
+    <value>除了用黑色覆盖层遮住屏幕外，
+还会将显示器自身的亮度降为零。
+
+适用于非 OLED 显示器，
+这类显示器的背光在黑色覆盖层后面仍会亮着。</value>
+  </data>
+  <data name="MonitorConfiguration_DimmingUnsupportedWarning" xml:space="preserve">
+    <value>所选显示器不支持调暗功能。</value>
+  </data>
+  <data name="MonitorConfiguration_BlackoutOnlyWarning" xml:space="preserve">
+    <value>仅在选择“黑屏”时可用。</value>
+  </data>
+  <data name="MonitorConfiguration_BrightnessLevel" xml:space="preserve">
+    <value>亮度级别</value>
+  </data>
+  <data name="MonitorConfiguration_BrightnessLevelTooltip" xml:space="preserve">
+    <value>设置此显示器调暗时的亮度级别。</value>
+  </data>
+  <data name="MonitorConfiguration_IdleTimer" xml:space="preserve">
+    <value>空闲计时器</value>
+  </data>
+  <data name="MonitorConfiguration_IdleTimerTooltip" xml:space="preserve">
+    <value>设置触发所选行为前需要的用户不活动时长。</value>
+  </data>
+  <data name="MonitorConfiguration_Unit" xml:space="preserve">
+    <value>单位</value>
+  </data>
+  <data name="MonitorConfiguration_Value" xml:space="preserve">
+    <value>数值</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveConditions" xml:space="preserve">
+    <value>在以下情况视为活动…</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveOnMousePosition" xml:space="preserve">
+    <value>鼠标在此显示器上</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveOnActiveWindow" xml:space="preserve">
+    <value>应用聚焦在此显示器</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveOnInput" xml:space="preserve">
+    <value>系统有用户输入</value>
+  </data>
+  <data name="MonitorConfiguration_IdleValueError" xml:space="preserve">
+    <value>空闲时间值必须是大于零的数字。</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveConditionsError" xml:space="preserve">
+    <value>至少选择一个“在以下情况视为活动”选项。</value>
+  </data>
+  <data name="MonitorConfiguration_BehaviorError" xml:space="preserve">
+    <value>必须选择显示器行为。</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MonitorHeading" xml:space="preserve">
+    <value>特定于此显示器的条件</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MonitorDescription" xml:space="preserve">
+    <value>这些选项仅阻止此显示器进入睡眠。</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MousePosition" xml:space="preserve">
+    <value>鼠标在此显示器上：</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MousePositionDescription" xml:space="preserve">
+    <value>只需将鼠标留在此显示器上即可使其保持唤醒。</value>
+  </data>
+  <data name="ActiveConditionsTooltip_ActiveWindow" xml:space="preserve">
+    <value>应用聚焦在此显示器：</value>
+  </data>
+  <data name="ActiveConditionsTooltip_ActiveWindowDescription" xml:space="preserve">
+    <value>如果您当前使用的应用（最后点击的窗口）在此显示器上，则使其保持唤醒。</value>
+  </data>
+  <data name="ActiveConditionsTooltip_GeneralHeading" xml:space="preserve">
+    <value>常规条件</value>
+  </data>
+  <data name="ActiveConditionsTooltip_GeneralDescription" xml:space="preserve">
+    <value>此选项是系统级别的。</value>
+  </data>
+  <data name="ActiveConditionsTooltip_Input" xml:space="preserve">
+    <value>系统级用户输入：</value>
+  </data>
+  <data name="ActiveConditionsTooltip_InputDescription" xml:space="preserve">
+    <value>Windows 的标准行为。任何显示器上的任何输入都会使此显示器保持活动。</value>
+  </data>
+  <data name="TimeUnit_Seconds" xml:space="preserve">
+    <value>秒</value>
+  </data>
+  <data name="TimeUnit_Minutes" xml:space="preserve">
+    <value>分钟</value>
+  </data>
+  <data name="TimeUnit_Hours" xml:space="preserve">
+    <value>小时</value>
+  </data>
+  <data name="SaveError_HeadingOneMonitor" xml:space="preserve">
+    <value>暂时无法保存此显示器的设置</value>
+  </data>
+  <data name="SaveError_HeadingManyMonitors" xml:space="preserve">
+    <value>暂时无法保存这些显示器的设置</value>
+  </data>
+  <data name="SaveError_HeadingWriteFailed" xml:space="preserve">
+    <value>无法保存您的更改</value>
+  </data>
+  <data name="SaveError_Hint" xml:space="preserve">
+    <value>选择显示器以转到其设置。</value>
+  </data>
+  <data name="SaveError_HintWriteFailed" xml:space="preserve">
+    <value>OLED Sleeper 无法写入设置文件。请重试。</value>
+  </data>
+  <data name="UnsavedChanges_QuestionOneMonitor" xml:space="preserve">
+    <value>是否保存对此显示器的更改？</value>
+  </data>
+  <data name="UnsavedChanges_QuestionManyMonitors" xml:space="preserve">
+    <value>是否保存对这些显示器的更改？</value>
+  </data>
+  <data name="UnsavedChanges_AboutToHide" xml:space="preserve">
+    <value>窗口即将隐藏。</value>
+  </data>
+  <data name="UnsavedChanges_AboutToExit" xml:space="preserve">
+    <value>OLED Sleeper 即将退出。</value>
+  </data>
+  <data name="UnsavedChanges_AboutToReload" xml:space="preserve">
+    <value>即将重新加载显示器。</value>
+  </data>
+  <data name="UnsavedChanges_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Tray_Language" xml:space="preserve">
+    <value>语言 (Language)</value>
+  </data>
+  <data name="Tray_WindowsDefault" xml:space="preserve">
+    <value>Windows 默认</value>
+  </data>
+  <data name="Tray_RunAtStartup" xml:space="preserve">
+    <value>开机时启动</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="StorageError_Message" xml:space="preserve">
+    <value>OLED Sleeper 无法写入：
+{0}
+
+{1}
+
+{2}</value>
+  </data>
+  <data name="StorageError_InstalledGuidance" xml:space="preserve">
+    <value>请确认您的用户配置文件可以访问，然后重新启动 OLED Sleeper。</value>
+  </data>
+  <data name="StorageError_PortableGuidance" xml:space="preserve">
+    <value>请将 OLED Sleeper 文件夹移动到您有写入权限的位置（例如桌面），然后重新启动。</value>
+  </data>
+</root>

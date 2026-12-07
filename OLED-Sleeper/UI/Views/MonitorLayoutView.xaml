@@ -12,8 +12,10 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:converters="clr-namespace:OLED_Sleeper.UI.Converters"
+             xmlns:loc="clr-namespace:OLED_Sleeper.UI.Localization"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800"
+             IsVisibleChanged="UserControl_IsVisibleChanged"
              SizeChanged="UserControl_SizeChanged"
              ToolTipService.InitialShowDelay="200"
              x:Name="LayoutRoot">
@@ -97,7 +99,7 @@
         <Border x:Name="MonitorLayoutContainer"
                 Background="{StaticResource SecondaryBackgroundColor}"
                 CornerRadius="8">
-            <ItemsControl ItemsSource="{Binding Monitors}">
+            <ItemsControl ItemsSource="{Binding Editor.Monitors}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Grid ClipToBounds="True" />
@@ -112,7 +114,7 @@
                         -->
                         <Border Style="{StaticResource MonitorBorderStyle}"
                                 Width="{Binding ScaledWidth}" Height="{Binding ScaledHeight}"
-                                Background="{Binding BackgroundColor}"
+                                Background="{StaticResource MonitorTileColorBrush}"
                                 CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <Border.Margin>
                                 <MultiBinding Converter="{StaticResource LeftTopToMarginConverter}">
@@ -127,10 +129,10 @@
                             </Border.InputBindings>
                             <Grid>
                                 <!-- Unsaved changes indicator -->
-                                <Ellipse Width="10" Height="10" Fill="#F5A623"
+                                <Ellipse Width="10" Height="10" Fill="{StaticResource UnsavedChangesColorBrush}"
                                          HorizontalAlignment="Right" VerticalAlignment="Top"
                                          Margin="0,5,5,0"
-                                         ToolTip="This monitor has unsaved changes."
+                                         ToolTip="{loc:Text MonitorLayout_UnsavedChanges}"
                                          Visibility="{Binding IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}"
                                          ToolTipService.InitialShowDelay="200" />
                                 <!-- Monitor title and resolution -->
@@ -150,7 +152,7 @@
         </Border>
 
         <!-- Layout Title -->
-        <TextBlock Text="Display Layout" IsHitTestVisible="False"
+        <TextBlock Text="{loc:Text MonitorLayout_Title}" IsHitTestVisible="False"
                    Foreground="{StaticResource SecondaryForegroundColor}" FontSize="14" FontWeight="Light"
                    HorizontalAlignment="Left" VerticalAlignment="Top"
                    Margin="15,10,0,0" />
@@ -160,6 +162,6 @@
                 Style="{StaticResource RefreshButtonStyle}"
                 HorizontalAlignment="Right" VerticalAlignment="Top"
                 Margin="0,8,8,0" Width="30" Height="30"
-                ToolTip="Reload Monitors" />
+                ToolTip="{loc:Text MonitorLayout_ReloadMonitors}" />
     </Grid>
 </UserControl>

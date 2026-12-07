@@ -5,7 +5,8 @@ using OLED_Sleeper.Infrastructure.Runtime;
 using OLED_Sleeper.Infrastructure.Runtime.Interfaces;
 using OLED_Sleeper.Storage;
 using OLED_Sleeper.Storage.Interfaces;
-using OLED_Sleeper.UI.Services;
+using OLED_Sleeper.UI.Models;
+using OLED_Sleeper.UI.Resources;
 using OLED_Sleeper.UI.Services.Interfaces;
 using Serilog;
 using System;
@@ -18,7 +19,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
     /// Handles application startup, dependency injection, single-instance enforcement, orchestrator startup, and shutdown logic.
     /// Keeps <see cref="Application"/> subclasses lightweight and focused on WPF lifecycle events.
     /// </summary>
-    public class ApplicationBootstrapper(string[] args) : IDisposable
+    public class ApplicationBootstrapper(string[] args) : IApplicationExit, IDisposable
     {
         /// <summary>
         /// How long shutdown waits for the monitor restore to finish.
@@ -51,7 +52,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         private bool _isExiting = false;
 
         /// <summary>
-        /// Initializes the application: storage, logging, single-instance, DI, orchestrator, main window, and tray icon.
+        /// Initializes the application: storage, logging, single-instance, DI, language, orchestrator, main window, and tray icon.
         /// A second instance stops after the single-instance check and starts no services.
         /// </summary>
         public void Initialize()
@@ -71,6 +72,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             }
 
             ConfigureServices();
+            LoadLanguage();
             StartOrchestrator();
 
             SetupMainWindowService();
@@ -95,10 +97,11 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             }
 
             var guidance = BuildMode.IsPortable
-                ? "Move the OLED Sleeper folder somewhere you can write to, such as your Desktop, and start it again."
-                : "Check that your user profile is accessible and start OLED Sleeper again.";
+                ? Strings.StorageError_PortableGuidance
+                : Strings.StorageError_InstalledGuidance;
+            var message = string.Format(Strings.StorageError_Message, _storageRoot.DirectoryPath, error, guidance);
 
-            new MessageBoxDialogService(new MainWindowAccessor()).ShowError($"{error}{Environment.NewLine}{Environment.NewLine}{guidance}", StorageErrorCaption);
+            MessageBox.Show(message, StorageErrorCaption, MessageBoxButton.OK, MessageBoxImage.Error);
             _applicationShutdown.Shutdown();
             return false;
         }
@@ -118,7 +121,15 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         /// </summary>
         private void ConfigureServices()
         {
-            _serviceProvider = ServiceConfigurator.ConfigureServices(_applicationOptions, _storageRoot!);
+            _serviceProvider = ServiceConfigurator.ConfigureServices(_applicationOptions, _storageRoot!, this);
+        }
+
+        /// <summary>
+        /// Applies the saved language. Runs before anything that shows text is set up.
+        /// </summary>
+        private void LoadLanguage()
+        {
+            _serviceProvider?.GetRequiredService<ILanguageService>().LoadLanguage();
         }
 
         /// <summary>
@@ -151,27 +162,32 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             if (_serviceProvider == null) return;
             _unsavedSettingsService = _serviceProvider.GetRequiredService<IUnsavedSettingsService>();
             _trayIconService = _serviceProvider.GetRequiredService<ITrayIconService>();
-            _trayIconService.Initialize(
-                () => _mainWindowService?.ShowMainWindow(),
-                RequestExit
-            );
+            _trayIconService.Initialize();
         }
 
         /// <summary>
         /// Handles the tray menu's Exit. The work is queued behind the menu's own input, so the click that
         /// picked Exit cannot answer the prompt that follows it.
         /// </summary>
-        private void RequestExit() => _ = _dispatcher.InvokeAfterInputAsync(ConfirmAndShutdown);
+        public void RequestExit() => _ = _dispatcher.InvokeAfterInputAsync(ConfirmAndShutdownAsync);
 
         /// <summary>
         /// Shuts down unless the user cancels over unsaved settings. Only the tray exit asks; <c>OnExit</c>
-        /// and <c>SessionEnding</c> shut down without a prompt.
+        /// and <c>SessionEnding</c> shut down without a prompt. The exit is abandoned when asking fails.
         /// </summary>
-        private void ConfirmAndShutdown()
+        private async Task ConfirmAndShutdownAsync()
         {
-            if (_unsavedSettingsService?.ConfirmExit() == false)
+            try
             {
-                Log.Information("Exit cancelled. Unsaved settings were kept.");
+                if (_unsavedSettingsService != null && !await _unsavedSettingsService.ConfirmAsync(UnsavedChangesReason.Exit))
+                {
+                    Log.Information("Exit abandoned because of unsaved settings.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to ask about unsaved settings. Exit abandoned.");
                 return;
             }
 
@@ -189,19 +205,26 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         /// <summary>
         /// Tells the main window the application is exiting, stops the orchestrator, disposes the tray icon
         /// and the instance manager, flushes the log, and exits. A second instance has no orchestrator and
-        /// restores nothing.
+        /// restores nothing. A step that fails is logged, and the application still exits.
         /// </summary>
         public void ShutdownApp()
         {
             if (_isExiting) return; // Prevent re-entrancy
             _isExiting = true;
 
-            _mainWindowService?.PrepareForShutdown();
+            try
+            {
+                _mainWindowService?.PrepareForShutdown();
 
-            StopOrchestrator();
+                StopOrchestrator();
 
-            _trayIconService?.Dispose();
-            _instanceManager?.Dispose();
+                _trayIconService?.Dispose();
+                _instanceManager?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to release everything during shutdown.");
+            }
 
             Log.Information("--- Application Exiting ---");
             Log.CloseAndFlush();

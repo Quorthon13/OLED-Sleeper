@@ -1,0 +1,207 @@
+<ContextMenu x:Class="OLED_Sleeper.UI.Views.TrayMenu"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:viewModels="clr-namespace:OLED_Sleeper.UI.ViewModels"
+             xmlns:loc="clr-namespace:OLED_Sleeper.UI.Localization"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=viewModels:TrayMenuViewModel}"
+             Language="{Binding Language, Source={x:Static loc:LocalizedText.Instance}}"
+             Opened="TrayMenu_Opened"
+             OverridesDefaultStyle="True"
+             FontFamily="Bahnschrift"
+             FontSize="14"
+             Foreground="{StaticResource PrimaryForegroundColor}"
+             UseLayoutRounding="True">
+
+    <!-- ========== RESOURCES ========== -->
+    <ContextMenu.Resources>
+        <!-- Menu Panel. Surrounds the items of the menu and of each submenu. -->
+        <Style x:Key="MenuPanel" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <!-- The padding leaves room for the shadow and counts towards a popup's position; a margin would not. -->
+                        <Border Padding="6">
+                            <Grid>
+                                <!-- Shadow. Kept apart from the items, whose text an effect would blur. -->
+                                <Border Background="{StaticResource PrimaryBackgroundColor}" CornerRadius="8">
+                                    <Border.Effect>
+                                        <DropShadowEffect ShadowDepth="2" BlurRadius="8" Direction="270" Color="Black" Opacity="0.45" />
+                                    </Border.Effect>
+                                </Border>
+
+                                <Border Background="{StaticResource PrimaryBackgroundColor}"
+                                        BorderBrush="{StaticResource TertiaryBackgroundColor}"
+                                        BorderThickness="1"
+                                        CornerRadius="8">
+                                    <ContentPresenter Margin="4" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Separator Style -->
+        <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Rectangle Height="1" Margin="13,2,12,2" Fill="{StaticResource SeparatorColorBrush}" SnapsToDevicePixels="True" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- MenuItem Style. A checked item shows a bullet when its Tag is Bullet, and a check mark otherwise. -->
+        <Style TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Foreground" Value="{StaticResource PrimaryForegroundColor}" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Grid>
+                            <Border x:Name="Row" CornerRadius="4" Background="Transparent" SnapsToDevicePixels="True">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="32" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Rectangle x:Name="HighlightBar" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5"
+                                               Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                               Fill="{StaticResource AccentColorBrush}" Visibility="Collapsed" />
+
+                                    <ContentPresenter x:Name="Icon" ContentSource="Icon" Width="16" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                      TextElement.FontFamily="Segoe MDL2 Assets"
+                                                      TextElement.Foreground="{StaticResource SecondaryForegroundColor}" />
+
+                                    <!-- The top margin centers the capital letters, which Bahnschrift places high. -->
+                                    <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                                                      Margin="12,2,8,0" VerticalAlignment="Center" />
+
+                                    <Path x:Name="CheckMark" Grid.Column="2" Data="M 0,4.5 L 3.5,8 L 10,0.5"
+                                          Stroke="{StaticResource AccentColorBrush}" StrokeThickness="2"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                                    <Ellipse x:Name="Bullet" Grid.Column="2" Width="8" Height="8"
+                                             Fill="{StaticResource AccentColorBrush}"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                                    <Path x:Name="Arrow" Grid.Column="2" Data="M 0,0 L 4,4 L 0,8"
+                                          Stroke="{StaticResource SecondaryForegroundColor}" StrokeThickness="1.5"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Submenu. Outside the row, so the pointer is not over the row when it is over the submenu.
+                                 The offset lines its first item up with this one: the panel's padding, border and item margin. -->
+                            <Popup x:Name="PART_Popup"
+                                   Placement="Right"
+                                   VerticalOffset="-11"
+                                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}">
+                                <ContentControl Style="{StaticResource MenuPanel}">
+                                    <ItemsPresenter MinWidth="160" />
+                                </ContentControl>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Icon" Value="{x:Null}">
+                                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger Property="Role" Value="SubmenuHeader">
+                                <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True" />
+                                    <Condition Property="Tag" Value="Bullet" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Bullet" Property="Visibility" Value="Visible" />
+                            </MultiTrigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource TertiaryBackgroundColor}" />
+                                <Setter TargetName="HighlightBar" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Icon" Property="TextElement.Foreground" Value="{StaticResource PrimaryForegroundColor}" />
+                            </Trigger>
+                            <Trigger Property="IsSubmenuOpen" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource SecondaryBackgroundColor}" />
+                                <Setter TargetName="HighlightBar" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Icon" Property="TextElement.Foreground" Value="{StaticResource PrimaryForegroundColor}" />
+                                <Setter TargetName="Arrow" Property="Stroke" Value="{StaticResource PrimaryForegroundColor}" />
+                            </Trigger>
+                            <!-- The item has the focus both when the pointer is on it and when the pointer is on the edge of its submenu. -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsSubmenuOpen" Value="True" />
+                                    <Condition Property="IsKeyboardFocused" Value="True" />
+                                    <Condition SourceName="Row" Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource TertiaryBackgroundColor}" />
+                                <Setter TargetName="HighlightBar" Property="Visibility" Value="Visible" />
+                            </MultiTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Row" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Language MenuItem Style -->
+        <Style x:Key="LanguageMenuItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Header" Value="{Binding Name}" />
+            <Setter Property="Command" Value="{Binding SelectCommand}" />
+            <Setter Property="IsCheckable" Value="True" />
+            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+            <Setter Property="Tag" Value="Bullet" />
+            <Setter Property="StaysOpenOnClick" Value="True" />
+        </Style>
+
+        <!-- Language submenu items. WPF finds these only by an explicit key. -->
+        <ItemContainerTemplate x:Key="{ItemContainerTemplateKey {x:Type viewModels:LanguageOptionViewModel}}">
+            <MenuItem Style="{StaticResource LanguageMenuItem}" />
+        </ItemContainerTemplate>
+        <ItemContainerTemplate x:Key="{ItemContainerTemplateKey {x:Type viewModels:MenuSeparatorViewModel}}">
+            <Separator Style="{StaticResource {x:Static MenuItem.SeparatorStyleKey}}" />
+        </ItemContainerTemplate>
+    </ContextMenu.Resources>
+
+    <ContextMenu.Template>
+        <ControlTemplate TargetType="ContextMenu">
+            <ContentControl Style="{StaticResource MenuPanel}">
+                <ItemsPresenter MinWidth="150" />
+            </ContentControl>
+        </ControlTemplate>
+    </ContextMenu.Template>
+
+    <!-- ========== ITEMS ========== -->
+    <MenuItem Header="{loc:Text Tray_Open}" Icon="&#xE8A7;" Command="{Binding OpenCommand}" />
+    <MenuItem Header="{loc:Text Tray_Settings}" Icon="&#xE713;">
+        <MenuItem Header="{loc:Text Tray_Language}" Icon="&#xE774;"
+                  ItemsSource="{Binding LanguageItems}" UsesItemContainerTemplate="True" />
+        <MenuItem Header="{loc:Text Tray_RunAtStartup}" Icon="&#xE7E8;"
+                  Command="{Binding ToggleRunAtStartupCommand}"
+                  StaysOpenOnClick="True"
+                  IsCheckable="True"
+                  IsChecked="{Binding IsRunAtStartupEnabled, Mode=OneWay}" />
+    </MenuItem>
+    <Separator />
+    <MenuItem Header="{loc:Text Tray_Exit}" Icon="&#xF3B1;" Command="{Binding ExitCommand}" />
+</ContextMenu>

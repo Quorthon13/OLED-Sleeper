@@ -1,60 +1,56 @@
-﻿using OLED_Sleeper.Features.MonitorInformation.Models;
-using OLED_Sleeper.UI.Services.Interfaces;
+﻿using OLED_Sleeper.UI.Services.Interfaces;
 using OLED_Sleeper.UI.ViewModels;
 using Serilog;
-using System.Collections.ObjectModel;
 using System.Windows;
 
 namespace OLED_Sleeper.UI.Services
 {
     /// <summary>
-    /// Provides functionality to create a layout of monitor view models for UI display.
+    /// Scales real monitor bounds into positions in the layout view.
     /// </summary>
     public class MonitorLayoutService : IMonitorLayoutService
     {
-        /// <summary>
-        /// Creates a collection of <see cref="MonitorLayoutViewModel"/> objects for the given monitors and container size.
-        /// </summary>
-        /// <param name="monitorInfos">The list of monitor information models.</param>
-        /// <param name="containerWidth">The width of the container for layout.</param>
-        /// <param name="containerHeight">The height of the container for layout.</param>
-        /// <returns>An observable collection of monitor layout view models.</returns>
-        public ObservableCollection<MonitorLayoutViewModel> CreateLayout(List<MonitorInfo>? monitorInfos, double containerWidth, double containerHeight)
+        /// <inheritdoc />
+        public void ArrangeMonitors(IReadOnlyList<MonitorLayoutViewModel> monitors, double containerWidth, double containerHeight)
         {
+            if (!monitors.Any()) return;
+
             Log.Debug("--- Starting Layout Calculation ---");
             Log.Debug("Container size: {Width}x{Height}", containerWidth, containerHeight);
 
-            var monitorLayoutViewModels = new ObservableCollection<MonitorLayoutViewModel>();
-            if (monitorInfos == null || !monitorInfos.Any())
-            {
-                Log.Warning("No monitors found to create layout.");
-                return monitorLayoutViewModels;
-            }
-
-            LogMonitorInfos(monitorInfos);
-
-            var totalBounds = CalculateTotalBounds(monitorInfos);
+            var totalBounds = CalculateTotalBounds(monitors);
             Log.Debug("Calculated TotalBounds: {Bounds}", totalBounds);
 
             var (scale, offsetX, offsetY) = CalculateLayoutParameters(containerWidth, containerHeight, totalBounds);
 
-            monitorLayoutViewModels = CreateMonitorViewModels(monitorInfos, scale, totalBounds, offsetX, offsetY);
+            foreach (var monitor in monitors)
+            {
+                var scaledBounds = ScaleBounds(monitor.Bounds, totalBounds, scale, offsetX, offsetY);
+                monitor.Arrange(scaledBounds);
+                Log.Debug("Arranged {DeviceName}: Bounds={Bounds}, ScaledBounds={ScaledBounds}",
+                    monitor.DeviceName, monitor.Bounds, scaledBounds);
+            }
 
             Log.Debug("--- Finished Layout Calculation ---");
-            return monitorLayoutViewModels;
         }
 
         /// <summary>
-        /// Logs information about each monitor.
+        /// Converts a monitor's screen bounds into its position and size in the layout view.
         /// </summary>
-        /// <param name="monitorInfos">The list of monitor information models.</param>
-        private static void LogMonitorInfos(List<MonitorInfo> monitorInfos)
+        /// <param name="bounds">The bounds of the monitor in screen coordinates.</param>
+        /// <param name="totalBounds">The total bounds of all monitors.</param>
+        /// <param name="scale">The scale factor for layout display.</param>
+        /// <param name="offsetX">The X offset for layout positioning.</param>
+        /// <param name="offsetY">The Y offset for layout positioning.</param>
+        /// <returns>The monitor's position and size in the layout view.</returns>
+        private static Rect ScaleBounds(Rect bounds, Rect totalBounds, double scale, double offsetX, double offsetY)
         {
-            Log.Debug("Calculating layout for {Count} monitors:", monitorInfos.Count);
-            foreach (var m in monitorInfos)
-            {
-                Log.Debug("  - {DeviceName}: Bounds={Bounds}, DPI={Dpi}", m.DeviceName, m.Bounds, m.Dpi);
-            }
+            return new Rect(
+                (bounds.Left - totalBounds.Left) * scale + offsetX,
+                (bounds.Top - totalBounds.Top) * scale + offsetY,
+                bounds.Width * scale,
+                bounds.Height * scale
+            );
         }
 
         /// <summary>
@@ -77,39 +73,17 @@ namespace OLED_Sleeper.UI.Services
         }
 
         /// <summary>
-        /// Creates the collection of MonitorLayoutViewModel objects for the layout.
-        /// </summary>
-        /// <param name="monitorInfos">The list of monitor information models.</param>
-        /// <param name="scale">The scale factor for layout display.</param>
-        /// <param name="totalBounds">The total bounds of all monitors for layout calculations.</param>
-        /// <param name="offsetX">The X offset for layout positioning.</param>
-        /// <param name="offsetY">The Y offset for layout positioning.</param>
-        /// <returns>An observable collection of monitor layout view models.</returns>
-        private static ObservableCollection<MonitorLayoutViewModel> CreateMonitorViewModels(List<MonitorInfo> monitorInfos, double scale, Rect totalBounds, double offsetX, double offsetY)
-        {
-            var monitorLayoutViewModels = new ObservableCollection<MonitorLayoutViewModel>();
-            foreach (var monitorInfo in monitorInfos)
-            {
-                var monitorVm = new MonitorLayoutViewModel(monitorInfo, scale, totalBounds, offsetX, offsetY);
-                Log.Debug("Creating MonitorLayoutViewModel for {DeviceName}: ScaledLeft={L}, ScaledTop={T}, ScaledWidth={W}, ScaledHeight={H}",
-                    monitorInfo.DeviceName, monitorVm.ScaledLeft, monitorVm.ScaledTop, monitorVm.ScaledWidth, monitorVm.ScaledHeight);
-                monitorLayoutViewModels.Add(monitorVm);
-            }
-            return monitorLayoutViewModels;
-        }
-
-        /// <summary>
         /// Calculates the total bounding rectangle that contains all monitors.
         /// </summary>
-        /// <param name="monitorInfos">The list of monitor information models.</param>
+        /// <param name="monitors">The monitors to enclose.</param>
         /// <returns>The total bounding rectangle.</returns>
-        private static Rect CalculateTotalBounds(List<MonitorInfo> monitorInfos)
+        private static Rect CalculateTotalBounds(IReadOnlyList<MonitorLayoutViewModel> monitors)
         {
             return new Rect(
-                monitorInfos.Min(m => m.Bounds.Left),
-                monitorInfos.Min(m => m.Bounds.Top),
-                monitorInfos.Max(m => m.Bounds.Right) - monitorInfos.Min(m => m.Bounds.Left),
-                monitorInfos.Max(m => m.Bounds.Bottom) - monitorInfos.Min(m => m.Bounds.Top)
+                monitors.Min(m => m.Bounds.Left),
+                monitors.Min(m => m.Bounds.Top),
+                monitors.Max(m => m.Bounds.Right) - monitors.Min(m => m.Bounds.Left),
+                monitors.Max(m => m.Bounds.Bottom) - monitors.Min(m => m.Bounds.Top)
             );
         }
 

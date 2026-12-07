@@ -54,6 +54,14 @@ OLED Sleeper monitors each screen for activity. When a monitor is idle for a set
 
 ---
 
+## Contributing
+
+* **Found a bug or have an idea?** [Open an issue](https://github.com/Quorthon13/OLED-Sleeper/issues/new/choose).
+* **Want to translate the app?** See [Adding a language](CONTRIBUTING.md#adding-a-language). Partial translations are welcome, and no issue is needed first.
+* **Want to write code?** Read the [contributing guide](CONTRIBUTING.md) before you start. New features need an issue first.
+
+---
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

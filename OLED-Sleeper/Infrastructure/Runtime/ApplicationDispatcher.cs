@@ -22,7 +22,7 @@ namespace OLED_Sleeper.Infrastructure.Runtime
             await Application.Current.Dispatcher.InvokeAsync(action);
 
         /// <inheritdoc />
-        public async Task InvokeAfterInputAsync(Action action) =>
-            await Application.Current.Dispatcher.InvokeAsync(action, DispatcherPriority.Background);
+        public async Task InvokeAfterInputAsync(Func<Task> action) =>
+            await await Application.Current.Dispatcher.InvokeAsync(action, DispatcherPriority.Background);
     }
 }

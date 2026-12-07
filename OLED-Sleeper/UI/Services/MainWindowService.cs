@@ -1,9 +1,10 @@
 using Microsoft.Extensions.Options;
 using OLED_Sleeper.Infrastructure.Hosting;
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Services.Interfaces;
 using OLED_Sleeper.UI.ViewModels;
+using Serilog;
 using System.ComponentModel;
-using System.Windows;
 
 namespace OLED_Sleeper.UI.Services
 {
@@ -16,6 +17,7 @@ namespace OLED_Sleeper.UI.Services
         MainViewModel mainViewModel,
         IOptions<ApplicationOptions> options,
         IMainWindowAccessor mainWindowAccessor,
+        IMainWindowActivator mainWindowActivator,
         IUnsavedSettingsService unsavedSettingsService) : IMainWindowService
     {
         private readonly ApplicationOptions _options = options.Value;
@@ -46,11 +48,7 @@ namespace OLED_Sleeper.UI.Services
         public void ShowMainWindow()
         {
             mainWindow.Show();
-            if (mainWindow.WindowState == WindowState.Minimized)
-            {
-                mainWindow.WindowState = WindowState.Normal;
-            }
-            mainWindow.Activate();
+            mainWindowActivator.BringToFront();
         }
 
         /// <inheritdoc />
@@ -58,17 +56,24 @@ namespace OLED_Sleeper.UI.Services
 
         /// <summary>
         /// Hides the window instead of closing it, once the user has answered for any unsaved settings.
-        /// The close is left alone during shutdown.
+        /// The close is left alone during shutdown. Failures are logged; nothing is thrown to the caller.
         /// </summary>
-        private void OnMainWindowClosing(object? sender, CancelEventArgs e)
+        private async void OnMainWindowClosing(object? sender, CancelEventArgs e)
         {
             if (_isShuttingDown) return;
 
             e.Cancel = true;
 
-            if (unsavedSettingsService.ConfirmHide())
+            try
             {
-                mainWindow.Hide();
+                if (await unsavedSettingsService.ConfirmAsync(UnsavedChangesReason.Hide))
+                {
+                    mainWindow.Hide();
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to hide the main window.");
             }
         }
     }

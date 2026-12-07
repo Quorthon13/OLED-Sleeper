@@ -12,7 +12,7 @@ Search the existing issues, open and closed, before opening a new one. If yours 
 
 ### Which changes need an issue first
 
-- **Bug fixes, typos and documentation:** open the pull request directly.
+- **Bug fixes, typos, documentation and translations:** open the pull request directly.
 - **Everything else** (new features, new or changed settings, changes to existing behavior, refactors): open an issue first and wait for the maintainer to agree on the approach. Link the issue in your pull request. Pull requests in this category without an agreed issue will be closed.
 
 Each pull request contains one change. Unrelated fixes go in separate pull requests.
@@ -78,6 +78,19 @@ dotnet run --project OLED-Sleeper -- -h    # starts hidden in the tray
 Exit any installed copy of OLED Sleeper before running from source. Only one instance runs at a time, and both use the settings in `%APPDATA%\OLED-Sleeper`.
 
 You don't need Inno Setup or `build.ps1` to contribute; they only build the release installer.
+
+## Adding a language
+
+The app's text is in `OLED-Sleeper/UI/Resources/Strings.resx`. To add a language:
+
+1. Copy `Strings.resx` to `Strings.<culture>.resx` in the same folder, where `<culture>` is the language's code, such as `de` or `pt-BR`.
+2. Translate the text inside each `<value>`. Leave the `name` attributes and placeholders such as `{0}` as they are.
+3. Add the same code to `SupportedLanguages` in `OLED-Sleeper/UI/Services/LanguageService.cs`.
+4. Run the app and choose the language from **Settings > Language** in the tray menu to check it.
+5. Optionally, add it to the installer, in `installer/OLED-Sleeper.iss`: an entry in `[Languages]` and a translation of each message in `[CustomMessages]`, where `AppCulture` is the code from step 1.
+6. Open a pull request.
+
+A partial translation is fine. Remove the entries you haven't translated, and the app shows those in English.
 
 ## Project layout
 

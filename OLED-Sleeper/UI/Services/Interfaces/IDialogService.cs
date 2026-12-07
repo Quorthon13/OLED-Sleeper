@@ -1,26 +1,29 @@
-using System.Windows;
+using OLED_Sleeper.UI.ViewModels;
 
 namespace OLED_Sleeper.UI.Services.Interfaces
 {
     /// <summary>
-    /// Defines the contract for showing a modal dialog to the user.
-    /// Every member blocks until the user answers and must be called on the UI thread.
+    /// Shows dialogs over the settings window, one at a time. Every member must be called on the UI thread.
     /// </summary>
     public interface IDialogService
     {
         /// <summary>
-        /// Asks a question with Yes, No and Cancel buttons.
+        /// The dialog that is open. Null when none is.
         /// </summary>
-        /// <param name="message">The question to show.</param>
-        /// <param name="caption">The dialog's title.</param>
-        /// <returns>The button the user chose.</returns>
-        MessageBoxResult AskYesNoCancel(string message, string caption);
+        DialogViewModel? Dialog { get; }
 
         /// <summary>
-        /// Shows an error the user can only acknowledge.
+        /// Opens a dialog and brings it to the front, without blocking the UI thread. A dialog that is already open
+        /// is cancelled.
         /// </summary>
-        /// <param name="message">The error to show.</param>
-        /// <param name="caption">The dialog's title.</param>
-        void ShowError(string message, string caption);
+        /// <typeparam name="TResult">The type of the dialog's result.</typeparam>
+        /// <param name="dialog">The dialog to open.</param>
+        /// <returns>The dialog's result, once it has closed.</returns>
+        Task<TResult> ShowAsync<TResult>(DialogViewModel<TResult> dialog);
+
+        /// <summary>
+        /// Brings the window that shows the dialogs to the front.
+        /// </summary>
+        void BringToFront();
     }
 }

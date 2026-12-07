@@ -1,3 +1,5 @@
+using OLED_Sleeper.UI.ViewModels;
+
 namespace OLED_Sleeper.UI.Services.Interfaces
 {
     /// <summary>
@@ -7,15 +9,17 @@ namespace OLED_Sleeper.UI.Services.Interfaces
     public interface IUnsavedSettings
     {
         /// <summary>
-        /// Whether any monitor has changes that have not been written to disk.
+        /// The monitors that have changes not written to disk, empty when there are none. A snapshot, not updated
+        /// afterwards.
         /// </summary>
-        bool IsDirty { get; }
+        IReadOnlyList<MonitorLayoutViewModel> ChangedMonitors { get; }
 
         /// <summary>
-        /// Validates the current settings and writes them.
+        /// Validates the current settings and writes them. When that fails, tells the user why in a dialog and waits
+        /// for it to close.
         /// </summary>
-        /// <returns>False when validation rejected the settings and nothing was written.</returns>
-        bool TrySaveChanges();
+        /// <returns>Whether the settings were written.</returns>
+        Task<bool> TrySaveChangesAsync();
 
         /// <summary>
         /// Returns every monitor to the values it last had on disk.
