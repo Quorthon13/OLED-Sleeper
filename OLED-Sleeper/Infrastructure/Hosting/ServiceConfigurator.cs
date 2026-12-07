@@ -45,13 +45,19 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         /// </summary>
         /// <param name="applicationOptions">The parsed command-line options to register.</param>
         /// <param name="storageRoot">The storage root resolved and prepared during startup.</param>
+        /// <param name="applicationExit">Exits the application. The container does not dispose it.</param>
         /// <returns>The built <see cref="IServiceProvider"/>.</returns>
-        public static IServiceProvider ConfigureServices(ApplicationOptions applicationOptions, IStorageRoot storageRoot)
+        public static IServiceProvider ConfigureServices(
+            ApplicationOptions applicationOptions,
+            IStorageRoot storageRoot,
+            IApplicationExit applicationExit)
         {
             var services = new ServiceCollection();
             services.AddSingleton<IMediator, Mediator>();
             services.AddSingleton<IDispatcher, ApplicationDispatcher>();
             services.AddSingleton<IMainWindowAccessor, MainWindowAccessor>();
+            services.AddSingleton<IStartupRegistration, StartupRegistration>();
+            services.AddSingleton<IApplicationExit>(applicationExit);
 
             services.AddTransient<ICommandHandler<ApplyMonitorActiveBehaviorCommand>, ApplyMonitorActiveBehaviorCommandHandler>();
             services.AddTransient<ICommandHandler<ApplyMonitorIdleBehaviorCommand>, ApplyMonitorIdleBehaviorCommandHandler>();
@@ -86,6 +92,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             services.AddSingleton<ILanguageService, LanguageService>();
             services.AddSingleton<MainViewModel>();
             services.AddSingleton<MainWindow>();
+            services.AddSingleton<TrayMenuViewModel>();
             services.AddSingleton<ITrayIconService, TrayIconService>();
             services.AddSingleton<IMainWindowService, MainWindowService>();
             services.AddSingleton<IDialogService, MessageBoxDialogService>();
