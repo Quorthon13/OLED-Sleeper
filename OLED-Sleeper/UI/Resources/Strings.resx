@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainWindow_Title" xml:space="preserve">
+    <value>OLED Sleeper Settings</value>
+  </data>
+  <data name="MainWindow_Minimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="MainWindow_Maximize" xml:space="preserve">
+    <value>Maximize</value>
+  </data>
+  <data name="MainWindow_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="MainWindow_DiscardChanges" xml:space="preserve">
+    <value>Discard Changes</value>
+  </data>
+  <data name="MainWindow_SaveSettings" xml:space="preserve">
+    <value>Save Settings</value>
+  </data>
+  <data name="MainWindow_Saved" xml:space="preserve">
+    <value>Saved!</value>
+  </data>
+  <data name="MainWindow_SelectMonitor" xml:space="preserve">
+    <value>Click a monitor above to configure its settings.</value>
+  </data>
+  <data name="MainWindow_LoadingMonitors" xml:space="preserve">
+    <value>Loading monitors...</value>
+  </data>
+  <data name="MonitorLayout_Title" xml:space="preserve">
+    <value>Display Layout</value>
+  </data>
+  <data name="MonitorLayout_ReloadMonitors" xml:space="preserve">
+    <value>Reload Monitors</value>
+  </data>
+  <data name="MonitorLayout_UnsavedChanges" xml:space="preserve">
+    <value>This monitor has unsaved changes.</value>
+  </data>
+  <data name="MonitorTitle_Plain" xml:space="preserve">
+    <value>Monitor {0}</value>
+  </data>
+  <data name="MonitorTitle_Primary" xml:space="preserve">
+    <value>Monitor {0} (Primary)</value>
+  </data>
+  <data name="MonitorConfiguration_ManageTooltip" xml:space="preserve">
+    <value>Enable or disable management for this monitor.</value>
+  </data>
+  <data name="MonitorConfiguration_Behavior" xml:space="preserve">
+    <value>BEHAVIOR</value>
+  </data>
+  <data name="MonitorConfiguration_BehaviorTooltip" xml:space="preserve">
+    <value>Choose how the monitor reacts after the idle timer expires.
+
+• Blackout: Turns the monitor completely black.
+• Dim: Reduces the monitor's brightness using DDC/CI.</value>
+  </data>
+  <data name="MonitorConfiguration_Blackout" xml:space="preserve">
+    <value>Blackout</value>
+  </data>
+  <data name="MonitorConfiguration_Dim" xml:space="preserve">
+    <value>Dim</value>
+  </data>
+  <data name="MonitorConfiguration_LowerBrightness" xml:space="preserve">
+    <value>Also set brightness to zero</value>
+  </data>
+  <data name="MonitorConfiguration_LowerBrightnessTooltip" xml:space="preserve">
+    <value>Takes the monitor's own brightness down to zero
+as well as covering the screen with the black overlay.
+
+Useful on non-OLED displays, where the backlight
+stays lit behind the black overlay.</value>
+  </data>
+  <data name="MonitorConfiguration_DimmingUnsupportedWarning" xml:space="preserve">
+    <value>THE SELECTED MONITOR DOES NOT SUPPORT DIMMING.</value>
+  </data>
+  <data name="MonitorConfiguration_BlackoutOnlyWarning" xml:space="preserve">
+    <value>AVAILABLE ONLY WHEN BLACKOUT IS SELECTED.</value>
+  </data>
+  <data name="MonitorConfiguration_BrightnessLevel" xml:space="preserve">
+    <value>BRIGHTNESS LEVEL</value>
+  </data>
+  <data name="MonitorConfiguration_BrightnessLevelTooltip" xml:space="preserve">
+    <value>Set the brightness level to use when this monitor is dimmed.</value>
+  </data>
+  <data name="MonitorConfiguration_IdleTimer" xml:space="preserve">
+    <value>IDLE TIMER</value>
+  </data>
+  <data name="MonitorConfiguration_IdleTimerTooltip" xml:space="preserve">
+    <value>Set the duration of user inactivity required before the selected behavior is triggered.</value>
+  </data>
+  <data name="MonitorConfiguration_Unit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="MonitorConfiguration_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveConditions" xml:space="preserve">
+    <value>CONSIDER ACTIVE WHEN...</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveOnMousePosition" xml:space="preserve">
+    <value>Mouse cursor is on this monitor</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveOnActiveWindow" xml:space="preserve">
+    <value>Application is focused on this monitor</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveOnInput" xml:space="preserve">
+    <value>System has user input</value>
+  </data>
+  <data name="MonitorConfiguration_IdleValueError" xml:space="preserve">
+    <value>Idle time value must be a number greater than zero.</value>
+  </data>
+  <data name="MonitorConfiguration_ActiveConditionsError" xml:space="preserve">
+    <value>At least one 'Consider Active When' option must be selected.</value>
+  </data>
+  <data name="MonitorConfiguration_BehaviorError" xml:space="preserve">
+    <value>A monitor behavior must be selected.</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MonitorHeading" xml:space="preserve">
+    <value>Monitor-Specific Conditions</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MonitorDescription" xml:space="preserve">
+    <value>These options prevent ONLY this monitor from sleeping.</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MousePosition" xml:space="preserve">
+    <value>Mouse cursor is on this monitor:</value>
+  </data>
+  <data name="ActiveConditionsTooltip_MousePositionDescription" xml:space="preserve">
+    <value>Keeps this monitor awake just by leaving your mouse on it.</value>
+  </data>
+  <data name="ActiveConditionsTooltip_ActiveWindow" xml:space="preserve">
+    <value>Application is focused on this monitor:</value>
+  </data>
+  <data name="ActiveConditionsTooltip_ActiveWindowDescription" xml:space="preserve">
+    <value>Keeps the monitor awake if it has the application you're currently using (the window you last clicked).</value>
+  </data>
+  <data name="ActiveConditionsTooltip_GeneralHeading" xml:space="preserve">
+    <value>General Condition</value>
+  </data>
+  <data name="ActiveConditionsTooltip_GeneralDescription" xml:space="preserve">
+    <value>This option is system-wide.</value>
+  </data>
+  <data name="ActiveConditionsTooltip_Input" xml:space="preserve">
+    <value>System-wide user input:</value>
+  </data>
+  <data name="ActiveConditionsTooltip_InputDescription" xml:space="preserve">
+    <value>Windows' standard behavior. Any input on ANY monitor keeps this monitor active.</value>
+  </data>
+  <data name="TimeUnit_Seconds" xml:space="preserve">
+    <value>Seconds</value>
+  </data>
+  <data name="TimeUnit_Minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="TimeUnit_Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="SaveError_Caption" xml:space="preserve">
+    <value>Monitor Configuration Error</value>
+  </data>
+  <data name="SaveError_Heading" xml:space="preserve">
+    <value>One or more monitors have configuration issues and cannot be saved:</value>
+  </data>
+  <data name="SaveError_Resolution" xml:space="preserve">
+    <value>To resolve these issues, either update the highlighted fields or uncheck 'Manage' for the affected monitor(s).</value>
+  </data>
+  <data name="UnsavedChanges_Caption" xml:space="preserve">
+    <value>Unsaved Changes</value>
+  </data>
+  <data name="UnsavedChanges_HideQuestion" xml:space="preserve">
+    <value>You have unsaved changes. Would you like to save them before hiding the window?</value>
+  </data>
+  <data name="UnsavedChanges_ExitQuestion" xml:space="preserve">
+    <value>You have unsaved changes. Would you like to save them before exiting?</value>
+  </data>
+  <data name="Tray_ShowSettings" xml:space="preserve">
+    <value>Show Settings</value>
+  </data>
+  <data name="Tray_RunAtStartup" xml:space="preserve">
+    <value>Run at Startup</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="StorageError_Message" xml:space="preserve">
+    <value>OLED Sleeper cannot write to:
+{0}
+
+{1}
+
+{2}</value>
+  </data>
+  <data name="StorageError_InstalledGuidance" xml:space="preserve">
+    <value>Check that your user profile is accessible and start OLED Sleeper again.</value>
+  </data>
+  <data name="StorageError_PortableGuidance" xml:space="preserve">
+    <value>Move the OLED Sleeper folder somewhere you can write to, such as your Desktop, and start it again.</value>
+  </data>
+</root>

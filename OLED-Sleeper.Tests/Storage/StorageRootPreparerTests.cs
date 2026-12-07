@@ -40,7 +40,7 @@ namespace OLED_Sleeper.Tests.Storage
         }
 
         [Fact]
-        public void TryPrepare_WhenTheDirectoryCannotBeCreated_FailsAndNamesIt()
+        public void TryPrepare_WhenTheDirectoryCannotBeCreated_FailsWithTheReason()
         {
             // Arrange
             _fileSystem.DirectoryCreationFails = true;
@@ -50,11 +50,11 @@ namespace OLED_Sleeper.Tests.Storage
 
             // Assert
             Assert.False(prepared);
-            Assert.Contains(StoreDirectory, error);
+            Assert.Equal($"Directory creation is failing: {StoreDirectory}.", error);
         }
 
         [Fact]
-        public void TryPrepare_WhenTheDirectoryRejectsAWrite_FailsAndNamesIt()
+        public void TryPrepare_WhenTheDirectoryRejectsAWrite_FailsWithTheReason()
         {
             // Arrange
             _fileSystem.WritesFail = true;
@@ -64,7 +64,7 @@ namespace OLED_Sleeper.Tests.Storage
 
             // Assert
             Assert.False(prepared);
-            Assert.Contains(StoreDirectory, error);
+            Assert.Equal($@"Writes are failing: {StoreDirectory}\.write-probe.", error);
         }
 
         [Fact]

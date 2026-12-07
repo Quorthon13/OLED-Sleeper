@@ -1,3 +1,4 @@
+using OLED_Sleeper.UI.Resources;
 using OLED_Sleeper.UI.Services.Interfaces;
 using System.Windows;
 
@@ -10,15 +11,11 @@ namespace OLED_Sleeper.UI.Services
         IUnsavedSettings unsavedSettings,
         IDialogService dialogService) : IUnsavedSettingsService
     {
-        private const string Caption = "Unsaved Changes";
+        /// <inheritdoc />
+        public bool ConfirmHide() => Confirm(Strings.UnsavedChanges_HideQuestion);
 
         /// <inheritdoc />
-        public bool ConfirmHide() =>
-            Confirm("You have unsaved changes. Would you like to save them before hiding the window?");
-
-        /// <inheritdoc />
-        public bool ConfirmExit() =>
-            Confirm("You have unsaved changes. Would you like to save them before exiting?");
+        public bool ConfirmExit() => Confirm(Strings.UnsavedChanges_ExitQuestion);
 
         /// <summary>
         /// Prompts only when there is something to lose. Yes answers with whether the save succeeded;
@@ -28,7 +25,7 @@ namespace OLED_Sleeper.UI.Services
         {
             if (!unsavedSettings.IsDirty) return true;
 
-            var result = dialogService.AskYesNoCancel(question, Caption);
+            var result = dialogService.AskYesNoCancel(question, Strings.UnsavedChanges_Caption);
 
             if (result == MessageBoxResult.Cancel) return false;
 

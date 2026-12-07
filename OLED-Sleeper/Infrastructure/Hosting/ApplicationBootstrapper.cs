@@ -5,6 +5,7 @@ using OLED_Sleeper.Infrastructure.Runtime;
 using OLED_Sleeper.Infrastructure.Runtime.Interfaces;
 using OLED_Sleeper.Storage;
 using OLED_Sleeper.Storage.Interfaces;
+using OLED_Sleeper.UI.Resources;
 using OLED_Sleeper.UI.Services;
 using OLED_Sleeper.UI.Services.Interfaces;
 using Serilog;
@@ -95,10 +96,11 @@ namespace OLED_Sleeper.Infrastructure.Hosting
             }
 
             var guidance = BuildMode.IsPortable
-                ? "Move the OLED Sleeper folder somewhere you can write to, such as your Desktop, and start it again."
-                : "Check that your user profile is accessible and start OLED Sleeper again.";
+                ? Strings.StorageError_PortableGuidance
+                : Strings.StorageError_InstalledGuidance;
+            var message = string.Format(Strings.StorageError_Message, _storageRoot.DirectoryPath, error, guidance);
 
-            new MessageBoxDialogService(new MainWindowAccessor()).ShowError($"{error}{Environment.NewLine}{Environment.NewLine}{guidance}", StorageErrorCaption);
+            new MessageBoxDialogService(new MainWindowAccessor()).ShowError(message, StorageErrorCaption);
             _applicationShutdown.Shutdown();
             return false;
         }

@@ -1,4 +1,5 @@
 using OLED_Sleeper.Features.MonitorInformation.Models;
+using OLED_Sleeper.UI.Resources;
 
 namespace OLED_Sleeper.UI.Helpers
 {
@@ -19,7 +20,7 @@ namespace OLED_Sleeper.UI.Helpers
                 ? monitor.DisplayNumber.ToString()
                 : monitor.TopologyLabel;
 
-            return monitor.IsPrimary ? $"Monitor {number} (Primary)" : $"Monitor {number}";
+            return string.Format(monitor.IsPrimary ? Strings.MonitorTitle_Primary : Strings.MonitorTitle_Plain, number);
         }
     }
 }

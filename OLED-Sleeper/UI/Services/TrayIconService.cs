@@ -1,5 +1,7 @@
 using Hardcodet.Wpf.TaskbarNotification;
 using OLED_Sleeper.Infrastructure.Helpers;
+using OLED_Sleeper.UI.Localization;
+using OLED_Sleeper.UI.Resources;
 using OLED_Sleeper.UI.Services.Interfaces;
 using Serilog;
 using System.Windows;
@@ -68,7 +70,8 @@ namespace OLED_Sleeper.UI.Services
         /// <returns>A configured MenuItem for showing settings.</returns>
         private MenuItem CreateShowSettingsMenuItem()
         {
-            var item = new MenuItem { Header = "Show Settings" };
+            var item = new MenuItem();
+            item.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_ShowSettings)));
             item.Click += (_, _) => _showMainWindowAction?.Invoke();
             return item;
         }
@@ -81,11 +84,11 @@ namespace OLED_Sleeper.UI.Services
         {
             var item = new MenuItem
             {
-                Header = "Run at Startup",
                 IsCheckable = true,
                 IsChecked = StartupHelper.IsRunAtStartupEnabled()
             };
 
+            item.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_RunAtStartup)));
             item.Click += HandleStartupMenuItemClick;
             return item;
         }
@@ -114,7 +117,8 @@ namespace OLED_Sleeper.UI.Services
         /// <returns>A configured MenuItem for exiting.</returns>
         private MenuItem CreateExitMenuItem()
         {
-            var item = new MenuItem { Header = "Exit" };
+            var item = new MenuItem();
+            item.SetBinding(MenuItem.HeaderProperty, new TextExtension(nameof(Strings.Tray_Exit)));
             item.Click += (_, _) => _exitApplicationAction?.Invoke();
             return item;
         }
