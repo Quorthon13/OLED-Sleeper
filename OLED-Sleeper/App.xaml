@@ -10,5 +10,71 @@
         <SolidColorBrush x:Key="AccentColorBrush" Color="#007BFF" />
         <SolidColorBrush x:Key="DestructiveColorBrush" Color="#E81123" />
         <SolidColorBrush x:Key="SeparatorColorBrush" Color="#4A4A4C" />
+        <SolidColorBrush x:Key="MonitorTileColorBrush" Color="#3C3C3C" />
+        <SolidColorBrush x:Key="UnsavedChangesColorBrush" Color="#F5A623" />
+        <SolidColorBrush x:Key="BackdropColorBrush" Color="#A0000000" />
+
+        <!-- Action Button Focus. The default dotted line cannot be seen on a dark background. -->
+        <Style x:Key="ActionButtonFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="-3" RadiusX="7" RadiusY="7"
+                                   Stroke="{StaticResource PrimaryForegroundColor}" StrokeThickness="1.5" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Action Button -->
+        <Style x:Key="ModernActionButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource ActionButtonFocus}" />
+            <Setter Property="Foreground" Value="{StaticResource PrimaryForegroundColor}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="15,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="5"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryActionButton" TargetType="Button" BasedOn="{StaticResource ModernActionButton}">
+            <Setter Property="Background" Value="{StaticResource AccentColorBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style x:Key="OutlinedActionButton" TargetType="Button" BasedOn="{StaticResource ModernActionButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource SecondaryForegroundColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style x:Key="TextActionButton" TargetType="Button" BasedOn="{StaticResource ModernActionButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <!-- Button Bar -->
+        <Style x:Key="ButtonBar" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{StaticResource SeparatorColorBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="15" />
+        </Style>
     </Application.Resources>
 </Application>

@@ -5,8 +5,8 @@ using OLED_Sleeper.Infrastructure.Runtime;
 using OLED_Sleeper.Infrastructure.Runtime.Interfaces;
 using OLED_Sleeper.Storage;
 using OLED_Sleeper.Storage.Interfaces;
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Resources;
-using OLED_Sleeper.UI.Services;
 using OLED_Sleeper.UI.Services.Interfaces;
 using Serilog;
 using System;
@@ -101,7 +101,7 @@ namespace OLED_Sleeper.Infrastructure.Hosting
                 : Strings.StorageError_InstalledGuidance;
             var message = string.Format(Strings.StorageError_Message, _storageRoot.DirectoryPath, error, guidance);
 
-            new MessageBoxDialogService(new MainWindowAccessor()).ShowError(message, StorageErrorCaption);
+            MessageBox.Show(message, StorageErrorCaption, MessageBoxButton.OK, MessageBoxImage.Error);
             _applicationShutdown.Shutdown();
             return false;
         }
@@ -169,17 +169,25 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         /// Handles the tray menu's Exit. The work is queued behind the menu's own input, so the click that
         /// picked Exit cannot answer the prompt that follows it.
         /// </summary>
-        public void RequestExit() => _ = _dispatcher.InvokeAfterInputAsync(ConfirmAndShutdown);
+        public void RequestExit() => _ = _dispatcher.InvokeAfterInputAsync(ConfirmAndShutdownAsync);
 
         /// <summary>
         /// Shuts down unless the user cancels over unsaved settings. Only the tray exit asks; <c>OnExit</c>
-        /// and <c>SessionEnding</c> shut down without a prompt.
+        /// and <c>SessionEnding</c> shut down without a prompt. The exit is abandoned when asking fails.
         /// </summary>
-        private void ConfirmAndShutdown()
+        private async Task ConfirmAndShutdownAsync()
         {
-            if (_unsavedSettingsService?.ConfirmExit() == false)
+            try
             {
-                Log.Information("Exit cancelled. Unsaved settings were kept.");
+                if (_unsavedSettingsService != null && !await _unsavedSettingsService.ConfirmAsync(UnsavedChangesReason.Exit))
+                {
+                    Log.Information("Exit abandoned because of unsaved settings.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to ask about unsaved settings. Exit abandoned.");
                 return;
             }
 
@@ -197,19 +205,26 @@ namespace OLED_Sleeper.Infrastructure.Hosting
         /// <summary>
         /// Tells the main window the application is exiting, stops the orchestrator, disposes the tray icon
         /// and the instance manager, flushes the log, and exits. A second instance has no orchestrator and
-        /// restores nothing.
+        /// restores nothing. A step that fails is logged, and the application still exits.
         /// </summary>
         public void ShutdownApp()
         {
             if (_isExiting) return; // Prevent re-entrancy
             _isExiting = true;
 
-            _mainWindowService?.PrepareForShutdown();
+            try
+            {
+                _mainWindowService?.PrepareForShutdown();
 
-            StopOrchestrator();
+                StopOrchestrator();
 
-            _trayIconService?.Dispose();
-            _instanceManager?.Dispose();
+                _trayIconService?.Dispose();
+                _instanceManager?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to release everything during shutdown.");
+            }
 
             Log.Information("--- Application Exiting ---");
             Log.CloseAndFlush();

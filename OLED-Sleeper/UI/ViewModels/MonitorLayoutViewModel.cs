@@ -1,7 +1,6 @@
 ﻿using OLED_Sleeper.Features.MonitorInformation.Models;
 using OLED_Sleeper.UI.Helpers;
 using System.Windows;
-using System.Windows.Media;
 
 namespace OLED_Sleeper.UI.ViewModels
 {
@@ -74,11 +73,6 @@ namespace OLED_Sleeper.UI.ViewModels
         /// The resolution of the monitor as a formatted string (e.g., 1920x1080).
         /// </summary>
         public string ResolutionText => $"{(int)_monitor.Bounds.Width}x{(int)_monitor.Bounds.Height}";
-
-        /// <summary>
-        /// The background color for the monitor representation in the layout.
-        /// </summary>
-        public SolidColorBrush BackgroundColor => new SolidColorBrush(Color.FromRgb(60, 60, 60));
 
         /// <summary>
         /// The scaled width of the monitor for layout display.

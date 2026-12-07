@@ -55,31 +55,6 @@ namespace OLED_Sleeper.Native
         public static extern IntPtr GetForegroundWindow();
 
         /// <summary>
-        /// Brings a window to the foreground and activates it.
-        /// </summary>
-        /// <param name="hWnd">A handle to the window.</param>
-        /// <returns>True if the window was brought to the foreground; otherwise, false.</returns>
-        /// <seealso href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow"/>
-        [DllImport("user32.dll")]
-        public static extern bool SetForegroundWindow(IntPtr hWnd);
-
-        /// <summary>
-        /// Use with <see cref="GetWindow"/> to get the pop-up window, such as a modal dialog, that a window owns and that
-        /// accepts input.
-        /// </summary>
-        public const uint GW_ENABLEDPOPUP = 6;
-
-        /// <summary>
-        /// Retrieves a handle to a window that has the specified relationship to another window.
-        /// </summary>
-        /// <param name="hWnd">A handle to the window.</param>
-        /// <param name="uCmd">The relationship (use <see cref="GW_ENABLEDPOPUP"/>).</param>
-        /// <returns>A handle to the related window. With <see cref="GW_ENABLEDPOPUP"/>, <paramref name="hWnd"/> itself when there is none.</returns>
-        /// <seealso href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindow"/>
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
-
-        /// <summary>
         /// Retrieves a handle to the display monitor that has the largest area of intersection with a specified window.
         /// </summary>
         /// <param name="hwnd">A handle to the window of interest.</param>

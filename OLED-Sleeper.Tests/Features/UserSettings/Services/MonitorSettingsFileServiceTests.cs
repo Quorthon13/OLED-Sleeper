@@ -1,4 +1,4 @@
-﻿using Moq;
+using Moq;
 using OLED_Sleeper.Features.UserSettings.Models;
 using OLED_Sleeper.Features.UserSettings.Services;
 using OLED_Sleeper.Storage.Interfaces;
@@ -44,43 +44,43 @@ namespace OLED_Sleeper.Tests.Features.UserSettings.Services
         }
 
         [Fact]
-        public void SaveSettings_WhenAStoredMonitorWasNotSupplied_KeepsItsSettings()
+        public void TrySaveSettings_WhenAStoredMonitorWasNotSupplied_KeepsItsSettings()
         {
             // Arrange
             SetupStoredSettings(Settings("A"), Settings("B"));
 
             // Act
-            _service.SaveSettings(new List<MonitorSettings> { Settings("A") });
+            _service.TrySaveSettings(new List<MonitorSettings> { Settings("A") });
 
             // Assert
             VerifyWritten(written => written.Count == 2 && written.Any(m => m.HardwareId == "B"));
         }
 
         [Fact]
-        public void SaveSettings_WhenAStoredMonitorWasSupplied_WritesOnlyTheSuppliedCopy()
+        public void TrySaveSettings_WhenAStoredMonitorWasSupplied_WritesOnlyTheSuppliedCopy()
         {
             // Arrange
             SetupStoredSettings(Settings("A", dimLevel: 15));
 
             // Act
-            _service.SaveSettings(new List<MonitorSettings> { Settings("A", dimLevel: 50) });
+            _service.TrySaveSettings(new List<MonitorSettings> { Settings("A", dimLevel: 50) });
 
             // Assert
             VerifyWritten(written => written.Count == 1 && written.Single().DimLevel == 50);
         }
 
         [Fact]
-        public void SaveSettings_WhenNothingIsStored_WritesTheSuppliedSettings()
+        public void TrySaveSettings_WhenNothingIsStored_WritesTheSuppliedSettings()
         {
             // Act
-            _service.SaveSettings(new List<MonitorSettings> { Settings("A") });
+            _service.TrySaveSettings(new List<MonitorSettings> { Settings("A") });
 
             // Assert
             VerifyWritten(written => written.Count == 1 && written.Single().HardwareId == "A");
         }
 
         [Fact]
-        public void SaveSettings_WhenTheWriteSucceeds_RaisesSettingsChangedWithTheSuppliedSettings()
+        public void TrySaveSettings_WhenTheWriteSucceeds_RaisesSettingsChangedWithTheSuppliedSettings()
         {
             // Arrange
             SetupStoredSettings(Settings("A"), Settings("B"));
@@ -89,14 +89,15 @@ namespace OLED_Sleeper.Tests.Features.UserSettings.Services
             _service.SettingsChanged += settings => raised = settings;
 
             // Act
-            _service.SaveSettings(supplied);
+            var saved = _service.TrySaveSettings(supplied);
 
             // Assert
+            Assert.True(saved);
             Assert.Same(supplied, raised);
         }
 
         [Fact]
-        public void SaveSettings_WhenTheWriteFails_DoesNotRaiseSettingsChanged()
+        public void TrySaveSettings_WhenTheWriteFails_ReturnsFalseAndDoesNotRaiseSettingsChanged()
         {
             // Arrange
             _fileStore.Setup(s => s.TryWrite(SettingsFileName, It.IsAny<MonitorSettingsDocument>())).Returns(false);
@@ -104,23 +105,37 @@ namespace OLED_Sleeper.Tests.Features.UserSettings.Services
             _service.SettingsChanged += _ => raised = true;
 
             // Act
-            _service.SaveSettings(new List<MonitorSettings> { Settings("A") });
+            var saved = _service.TrySaveSettings(new List<MonitorSettings> { Settings("A") });
 
             // Assert
+            Assert.False(saved);
             Assert.False(raised);
         }
 
         [Fact]
-        public void SaveSettings_WhenASubscriberThrows_DoesNotPropagate()
+        public void TrySaveSettings_WhenASubscriberThrows_StillReportsTheWrite()
         {
             // Arrange
             _service.SettingsChanged += _ => throw new InvalidOperationException("Subscriber failed.");
 
             // Act
-            var exception = Record.Exception(() => _service.SaveSettings(new List<MonitorSettings> { Settings("A") }));
+            var saved = _service.TrySaveSettings(new List<MonitorSettings> { Settings("A") });
 
             // Assert
-            Assert.Null(exception);
+            Assert.True(saved);
+        }
+
+        [Fact]
+        public void TrySaveSettings_WhenTheStoreThrows_ReturnsFalse()
+        {
+            // Arrange
+            _fileStore.Setup(s => s.TryWrite(SettingsFileName, It.IsAny<MonitorSettingsDocument>())).Throws<InvalidOperationException>();
+
+            // Act
+            var saved = _service.TrySaveSettings(new List<MonitorSettings> { Settings("A") });
+
+            // Assert
+            Assert.False(saved);
         }
 
         [Fact]
@@ -154,10 +169,10 @@ namespace OLED_Sleeper.Tests.Features.UserSettings.Services
         }
 
         [Fact]
-        public void SaveSettings_StampsTheCurrentSchemaVersion()
+        public void TrySaveSettings_StampsTheCurrentSchemaVersion()
         {
             // Act
-            _service.SaveSettings(new List<MonitorSettings> { Settings("A") });
+            _service.TrySaveSettings(new List<MonitorSettings> { Settings("A") });
 
             // Assert
             _fileStore.Verify(

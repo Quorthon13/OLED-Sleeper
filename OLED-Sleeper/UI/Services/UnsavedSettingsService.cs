@@ -1,64 +1,40 @@
-using OLED_Sleeper.UI.Resources;
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Services.Interfaces;
-using System.Windows;
+using OLED_Sleeper.UI.ViewModels;
 
 namespace OLED_Sleeper.UI.Services
 {
     /// <summary>
-    /// Prompts through <see cref="IDialogService"/>, saving the settings on Yes and discarding them on No.
+    /// Asks with a dialog over the settings window.
     /// </summary>
     public class UnsavedSettingsService(
         IUnsavedSettings unsavedSettings,
         IDialogService dialogService) : IUnsavedSettingsService
     {
-        /// <summary>
-        /// True while a prompt is open. The tray menu still works during that time.
-        /// </summary>
-        private bool _isAsking;
-
         /// <inheritdoc />
-        public bool ConfirmHide() => Confirm(Strings.UnsavedChanges_HideQuestion);
-
-        /// <inheritdoc />
-        public bool ConfirmExit() => Confirm(Strings.UnsavedChanges_ExitQuestion);
-
-        /// <summary>
-        /// Prompts only when there is something to lose. While a prompt is open, focuses it and answers false.
-        /// </summary>
-        private bool Confirm(string question)
+        public async Task<bool> ConfirmAsync(UnsavedChangesReason reason)
         {
-            if (_isAsking)
+            if (dialogService.Dialog is UnsavedChangesPromptViewModel)
             {
-                dialogService.FocusOpenDialog();
+                dialogService.BringToFront();
                 return false;
             }
 
-            if (!unsavedSettings.IsDirty) return true;
+            var changedMonitors = unsavedSettings.ChangedMonitors;
+            if (changedMonitors.Count == 0) return true;
 
-            _isAsking = true;
-            try
+            switch (await dialogService.ShowAsync(new UnsavedChangesPromptViewModel(changedMonitors, reason)))
             {
-                return Ask(question);
+                case UnsavedChangesAnswer.Save:
+                    return await unsavedSettings.TrySaveChangesAsync();
+
+                case UnsavedChangesAnswer.Discard:
+                    unsavedSettings.DiscardChanges();
+                    return true;
+
+                default:
+                    return false;
             }
-            finally
-            {
-                _isAsking = false;
-            }
-        }
-
-        /// <summary>
-        /// Shows the prompt. Yes answers with whether the save succeeded; No discards the changes.
-        /// </summary>
-        private bool Ask(string question)
-        {
-            var result = dialogService.AskYesNoCancel(question, Strings.UnsavedChanges_Caption);
-
-            if (result == MessageBoxResult.Cancel) return false;
-
-            if (result == MessageBoxResult.Yes) return unsavedSettings.TrySaveChanges();
-
-            unsavedSettings.DiscardChanges();
-            return true;
         }
     }
 }

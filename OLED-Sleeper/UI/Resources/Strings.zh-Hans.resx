@@ -166,23 +166,38 @@
   <data name="TimeUnit_Hours" xml:space="preserve">
     <value>小时</value>
   </data>
-  <data name="SaveError_Caption" xml:space="preserve">
-    <value>显示器配置错误</value>
+  <data name="SaveError_HeadingOneMonitor" xml:space="preserve">
+    <value>暂时无法保存此显示器的设置</value>
   </data>
-  <data name="SaveError_Heading" xml:space="preserve">
-    <value>一个或多个显示器的配置存在问题，无法保存：</value>
+  <data name="SaveError_HeadingManyMonitors" xml:space="preserve">
+    <value>暂时无法保存这些显示器的设置</value>
   </data>
-  <data name="SaveError_Resolution" xml:space="preserve">
-    <value>要解决这些问题，请修改标出的字段，或取消勾选相应显示器名称旁的复选框。</value>
+  <data name="SaveError_HeadingWriteFailed" xml:space="preserve">
+    <value>无法保存您的更改</value>
   </data>
-  <data name="UnsavedChanges_Caption" xml:space="preserve">
-    <value>未保存的更改</value>
+  <data name="SaveError_Hint" xml:space="preserve">
+    <value>选择显示器以转到其设置。</value>
   </data>
-  <data name="UnsavedChanges_HideQuestion" xml:space="preserve">
-    <value>您有未保存的更改。是否在隐藏窗口前保存？</value>
+  <data name="SaveError_HintWriteFailed" xml:space="preserve">
+    <value>OLED Sleeper 无法写入设置文件。请重试。</value>
   </data>
-  <data name="UnsavedChanges_ExitQuestion" xml:space="preserve">
-    <value>您有未保存的更改。是否在退出前保存？</value>
+  <data name="UnsavedChanges_QuestionOneMonitor" xml:space="preserve">
+    <value>是否保存对此显示器的更改？</value>
+  </data>
+  <data name="UnsavedChanges_QuestionManyMonitors" xml:space="preserve">
+    <value>是否保存对这些显示器的更改？</value>
+  </data>
+  <data name="UnsavedChanges_AboutToHide" xml:space="preserve">
+    <value>窗口即将隐藏。</value>
+  </data>
+  <data name="UnsavedChanges_AboutToExit" xml:space="preserve">
+    <value>OLED Sleeper 即将退出。</value>
+  </data>
+  <data name="UnsavedChanges_AboutToReload" xml:space="preserve">
+    <value>即将重新加载显示器。</value>
+  </data>
+  <data name="UnsavedChanges_Cancel" xml:space="preserve">
+    <value>取消</value>
   </data>
   <data name="Tray_Open" xml:space="preserve">
     <value>打开</value>

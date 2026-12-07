@@ -1,280 +1,253 @@
 using Moq;
+using OLED_Sleeper.Features.MonitorInformation.Models;
+using OLED_Sleeper.UI.Models;
 using OLED_Sleeper.UI.Services;
 using OLED_Sleeper.UI.Services.Interfaces;
-using System.Windows;
+using OLED_Sleeper.UI.ViewModels;
 
 namespace OLED_Sleeper.Tests.UI.Services
 {
     public class UnsavedSettingsServiceTests
     {
         private readonly Mock<IUnsavedSettings> _unsavedSettingsMock;
-        private readonly Mock<IDialogService> _dialogServiceMock;
+        private readonly Mock<IMainWindowActivator> _mainWindowActivatorMock;
+        private readonly DialogHostViewModel _dialogHost;
         private readonly UnsavedSettingsService _service;
+
+        private readonly IReadOnlyList<MonitorLayoutViewModel> _changedMonitors =
+            [new MonitorLayoutViewModel(new MonitorInfo { HardwareId = "MON-1" })];
 
         public UnsavedSettingsServiceTests()
         {
             _unsavedSettingsMock = new Mock<IUnsavedSettings>();
-            _dialogServiceMock = new Mock<IDialogService>();
+            _mainWindowActivatorMock = new Mock<IMainWindowActivator>();
+            _dialogHost = new DialogHostViewModel(_mainWindowActivatorMock.Object);
 
-            _unsavedSettingsMock.Setup(x => x.IsDirty).Returns(true);
-            _unsavedSettingsMock.Setup(x => x.TrySaveChanges()).Returns(true);
+            _unsavedSettingsMock.Setup(x => x.ChangedMonitors).Returns(_changedMonitors);
+            _unsavedSettingsMock.Setup(x => x.TrySaveChangesAsync()).ReturnsAsync(true);
 
-            _service = new UnsavedSettingsService(_unsavedSettingsMock.Object, _dialogServiceMock.Object);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenNothingIsDirty_GoesAheadWithoutAsking()
-        {
-            // Arrange
-            _unsavedSettingsMock.Setup(x => x.IsDirty).Returns(false);
-
-            // Act
-            var proceed = _service.ConfirmExit();
-
-            // Assert
-            Assert.True(proceed);
-            _dialogServiceMock.Verify(x => x.AskYesNoCancel(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-            _unsavedSettingsMock.Verify(x => x.TrySaveChanges(), Times.Never);
-            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), Times.Never);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenUserCancels_StopsWithoutSavingOrDiscarding()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.Cancel);
-
-            // Act
-            var proceed = _service.ConfirmExit();
-
-            // Assert
-            Assert.False(proceed);
-            _unsavedSettingsMock.Verify(x => x.TrySaveChanges(), Times.Never);
-            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), Times.Never);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenUserSaves_GoesAheadAndKeepsTheChanges()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.Yes);
-
-            // Act
-            var proceed = _service.ConfirmExit();
-
-            // Assert
-            Assert.True(proceed);
-            _unsavedSettingsMock.Verify(x => x.TrySaveChanges(), Times.Once);
-            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), Times.Never);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenTheSaveIsRejected_Stops()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.Yes);
-            _unsavedSettingsMock.Setup(x => x.TrySaveChanges()).Returns(false);
-
-            // Act
-            var proceed = _service.ConfirmExit();
-
-            // Assert
-            Assert.False(proceed);
-            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), Times.Never);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenUserDeclinesToSave_DiscardsAndGoesAhead()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.No);
-
-            // Act
-            var proceed = _service.ConfirmExit();
-
-            // Assert
-            Assert.True(proceed);
-            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), Times.Once);
-            _unsavedSettingsMock.Verify(x => x.TrySaveChanges(), Times.Never);
-        }
-
-        [Fact]
-        public void ConfirmHide_WhenUserDeclinesToSave_DiscardsAndGoesAhead()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.No);
-
-            // Act
-            var proceed = _service.ConfirmHide();
-
-            // Assert
-            Assert.True(proceed);
-            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), Times.Once);
-        }
-
-        [Fact]
-        public void ConfirmHide_WhenUserCancels_Stops()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.Cancel);
-
-            // Act
-            var proceed = _service.ConfirmHide();
-
-            // Assert
-            Assert.False(proceed);
-            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), Times.Never);
-        }
-
-        [Fact]
-        public void EachCaller_AsksAboutItsOwnAction()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.No);
-
-            // Act
-            _service.ConfirmHide();
-            _service.ConfirmExit();
-
-            // Assert
-            _dialogServiceMock.Verify(x => x.AskYesNoCancel(It.Is<string>(m => m.Contains("hiding the window")), "Unsaved Changes"), Times.Once);
-            _dialogServiceMock.Verify(x => x.AskYesNoCancel(It.Is<string>(m => m.Contains("exiting")), "Unsaved Changes"), Times.Once);
+            _service = new UnsavedSettingsService(_unsavedSettingsMock.Object, _dialogHost);
         }
 
         [Theory]
-        [InlineData(MessageBoxResult.Cancel, false)]
-        [InlineData(MessageBoxResult.Yes, true)]
-        [InlineData(MessageBoxResult.No, true)]
-        public void ConfirmExit_WhenRequestedAgainDuringThePrompt_FocusesItInsteadOfAskingAgain(MessageBoxResult answer, bool expected)
+        [InlineData(UnsavedChangesReason.Hide)]
+        [InlineData(UnsavedChangesReason.Exit)]
+        [InlineData(UnsavedChangesReason.Reload)]
+        public async Task ConfirmAsync_WhenNothingHasChanged_GoesAheadWithoutAsking(UnsavedChangesReason reason)
         {
             // Arrange
-            var nested = new List<bool>();
-            SetupAnswer(answer, RequestExitOnce(nested));
+            _unsavedSettingsMock.Setup(x => x.ChangedMonitors).Returns([]);
 
             // Act
-            var proceed = _service.ConfirmExit();
-
-            // Assert
-            Assert.Equal(expected, proceed);
-            Assert.Equal([false], nested);
-            VerifyAsked(Times.Once());
-            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Once);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenAlreadyAskingAboutHiding_FocusesThatPrompt()
-        {
-            // Arrange
-            var nested = new List<bool>();
-            SetupAnswer(MessageBoxResult.Cancel, RequestExitOnce(nested));
-
-            // Act
-            _service.ConfirmHide();
-
-            // Assert
-            Assert.Equal([false], nested);
-            VerifyAsked(Times.Once());
-            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Once);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenRequestedWhileTheSaveIsBeingRejected_FocusesTheOpenDialog()
-        {
-            // Arrange
-            var nested = new List<bool>();
-            SetupAnswer(MessageBoxResult.Yes);
-            _unsavedSettingsMock
-                .Setup(x => x.TrySaveChanges())
-                .Callback(RequestExitOnce(nested))
-                .Returns(false);
-
-            // Act
-            _service.ConfirmExit();
-
-            // Assert
-            Assert.Equal([false], nested);
-            VerifyAsked(Times.Once());
-            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Once);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenRequestedAfterThePromptWasCancelled_AsksAgain()
-        {
-            // Arrange
-            SetupAnswer(MessageBoxResult.Cancel);
-            _service.ConfirmExit();
-
-            // Act
-            _service.ConfirmExit();
-
-            // Assert
-            VerifyAsked(Times.Exactly(2));
-            _dialogServiceMock.Verify(x => x.FocusOpenDialog(), Times.Never);
-        }
-
-        [Fact]
-        public void ConfirmExit_WhenThePromptFailed_AsksAgain()
-        {
-            // Arrange
-            _dialogServiceMock
-                .Setup(x => x.AskYesNoCancel(It.IsAny<string>(), It.IsAny<string>()))
-                .Throws<InvalidOperationException>();
-            Assert.Throws<InvalidOperationException>(() => _service.ConfirmExit());
-            SetupAnswer(MessageBoxResult.No);
-
-            // Act
-            var proceed = _service.ConfirmExit();
+            var proceed = await _service.ConfirmAsync(reason);
 
             // Assert
             Assert.True(proceed);
+            Assert.Null(_dialogHost.Dialog);
+            VerifyBroughtToFront(Times.Never());
+            VerifySettings(saved: Times.Never(), discarded: Times.Never());
+        }
+
+        [Theory]
+        [InlineData(UnsavedChangesAnswer.Save, true)]
+        [InlineData(UnsavedChangesAnswer.Discard, true)]
+        [InlineData(UnsavedChangesAnswer.Cancel, false)]
+        public async Task ConfirmAsync_WhenUserAnswers_ClosesThePromptAndDoesAsAnswered(UnsavedChangesAnswer answer, bool expected)
+        {
+            // Arrange
+            var confirmation = _service.ConfirmAsync(UnsavedChangesReason.Hide);
+
+            // Act
+            Answer(answer);
+            var proceed = await confirmation;
+
+            // Assert
+            Assert.Equal(expected, proceed);
+            Assert.Null(_dialogHost.Dialog);
+            VerifySettings(
+                saved: Times.Exactly(answer == UnsavedChangesAnswer.Save ? 1 : 0),
+                discarded: Times.Exactly(answer == UnsavedChangesAnswer.Discard ? 1 : 0));
+        }
+
+        [Theory]
+        [InlineData(UnsavedChangesReason.Hide, "The window is about to hide.")]
+        [InlineData(UnsavedChangesReason.Exit, "OLED Sleeper is about to exit.")]
+        [InlineData(UnsavedChangesReason.Reload, "The monitors are about to reload.")]
+        public async Task ConfirmAsync_WhenAsking_WaitsWithThePromptInFront(UnsavedChangesReason reason, string expectedText)
+        {
+            // Act
+            var confirmation = _service.ConfirmAsync(reason);
+
+            // Assert
+            Assert.False(confirmation.IsCompleted);
+            Assert.Same(_changedMonitors, Prompt.Monitors);
+            Assert.Equal(expectedText, Prompt.Message);
+            VerifyBroughtToFront(Times.Once());
+
+            Answer(UnsavedChangesAnswer.Cancel);
+            await confirmation;
+        }
+
+        [Fact]
+        public async Task ConfirmAsync_WhenTheSaveFails_Stops()
+        {
+            // Arrange
+            _unsavedSettingsMock.Setup(x => x.TrySaveChangesAsync()).ReturnsAsync(false);
+            var confirmation = _service.ConfirmAsync(UnsavedChangesReason.Exit);
+
+            // Act
+            Answer(UnsavedChangesAnswer.Save);
+            var proceed = await confirmation;
+
+            // Assert
+            Assert.False(proceed);
+            VerifySettings(saved: Times.Once(), discarded: Times.Never());
+        }
+
+        [Fact]
+        public async Task ConfirmAsync_WhenSaving_HasClosedThePrompt()
+        {
+            // Arrange
+            DialogViewModel? openWhileSaving = null;
+            _unsavedSettingsMock
+                .Setup(x => x.TrySaveChangesAsync())
+                .Callback(() => openWhileSaving = _dialogHost.Dialog)
+                .ReturnsAsync(true);
+            var confirmation = _service.ConfirmAsync(UnsavedChangesReason.Exit);
+
+            // Act
+            Answer(UnsavedChangesAnswer.Save);
+            await confirmation;
+
+            // Assert
+            Assert.Null(openWhileSaving);
+        }
+
+        [Fact]
+        public async Task ConfirmAsync_WhenASaveErrorIsOpen_AsksInItsPlace()
+        {
+            // Arrange
+            var error = _dialogHost.ShowAsync(new SaveErrorViewModel(_changedMonitors));
+
+            // Act
+            var confirmation = _service.ConfirmAsync(UnsavedChangesReason.Exit);
+
+            // Assert
+            Assert.Null(await error);
+            Assert.IsType<UnsavedChangesPromptViewModel>(_dialogHost.Dialog);
+
+            Answer(UnsavedChangesAnswer.Discard);
+            Assert.True(await confirmation);
+            Assert.Null(_dialogHost.Dialog);
+        }
+
+        [Fact]
+        public async Task ConfirmAsync_WhenAnotherDialogTakesThePromptsPlace_Stops()
+        {
+            // Arrange
+            var confirmation = _service.ConfirmAsync(UnsavedChangesReason.Exit);
+
+            // Act
+            _ = _dialogHost.ShowAsync(new SaveErrorViewModel(_changedMonitors));
+
+            // Assert
+            Assert.False(await confirmation);
+            VerifySettings(saved: Times.Never(), discarded: Times.Never());
+        }
+
+        [Theory]
+        [InlineData(UnsavedChangesReason.Hide, UnsavedChangesReason.Hide)]
+        [InlineData(UnsavedChangesReason.Hide, UnsavedChangesReason.Exit)]
+        [InlineData(UnsavedChangesReason.Exit, UnsavedChangesReason.Hide)]
+        [InlineData(UnsavedChangesReason.Reload, UnsavedChangesReason.Exit)]
+        public async Task ConfirmAsync_WhenAPromptIsOpen_FocusesItInsteadOfAskingAgain(UnsavedChangesReason open, UnsavedChangesReason requested)
+        {
+            // Arrange
+            var first = _service.ConfirmAsync(open);
+            var prompt = Prompt;
+
+            // Act
+            var second = _service.ConfirmAsync(requested);
+
+            // Assert
+            Assert.True(second.IsCompleted);
+            Assert.False(await second);
+            Assert.Same(prompt, _dialogHost.Dialog);
+            VerifyBroughtToFront(Times.Exactly(2));
+
+            Answer(UnsavedChangesAnswer.Save);
+            Assert.True(await first);
+        }
+
+        [Fact]
+        public async Task ConfirmAsync_WhenThePromptWasCancelledBefore_AsksAgain()
+        {
+            // Arrange
+            var first = _service.ConfirmAsync(UnsavedChangesReason.Exit);
+            Answer(UnsavedChangesAnswer.Cancel);
+            await first;
+
+            // Act
+            var second = _service.ConfirmAsync(UnsavedChangesReason.Exit);
+
+            // Assert
+            Assert.False(second.IsCompleted);
+            Answer(UnsavedChangesAnswer.Discard);
+            Assert.True(await second);
+        }
+
+        [Fact]
+        public async Task ConfirmAsync_WhenTheSaveThrows_ClosesThePrompt()
+        {
+            // Arrange
+            _unsavedSettingsMock.Setup(x => x.TrySaveChangesAsync()).ThrowsAsync(new InvalidOperationException());
+            var confirmation = _service.ConfirmAsync(UnsavedChangesReason.Exit);
+
+            // Act
+            Answer(UnsavedChangesAnswer.Save);
+
+            // Assert
+            await Assert.ThrowsAsync<InvalidOperationException>(() => confirmation);
+            Assert.Null(_dialogHost.Dialog);
         }
 
         /// <summary>
-        /// Makes the unsaved-changes prompt do something while it is open, then return the supplied answer.
+        /// The prompt that is open.
         /// </summary>
-        /// <param name="answer">The answer the prompt should return.</param>
-        /// <param name="whileOpen">What happens while the prompt is open.</param>
-        private void SetupAnswer(MessageBoxResult answer, Action whileOpen)
-        {
-            _dialogServiceMock
-                .Setup(x => x.AskYesNoCancel(It.IsAny<string>(), "Unsaved Changes"))
-                .Callback(whileOpen)
-                .Returns(answer);
-        }
+        private UnsavedChangesPromptViewModel Prompt => Assert.IsType<UnsavedChangesPromptViewModel>(_dialogHost.Dialog);
 
         /// <summary>
-        /// Creates an action that requests an exit the first time it runs, so that a lost guard cannot recurse forever.
+        /// Answers the prompt that is open.
         /// </summary>
-        /// <param name="answers">Receives the answer to the request.</param>
-        /// <returns>The action.</returns>
-        private Action RequestExitOnce(List<bool> answers)
+        /// <param name="answer">The answer to give.</param>
+        private void Answer(UnsavedChangesAnswer answer)
         {
-            var requested = false;
-
-            return () =>
+            var command = answer switch
             {
-                if (requested) return;
-                requested = true;
-                answers.Add(_service.ConfirmExit());
+                UnsavedChangesAnswer.Save => Prompt.SaveCommand,
+                UnsavedChangesAnswer.Discard => Prompt.DiscardCommand,
+                _ => Prompt.CancelCommand
             };
+
+            command.Execute(null);
         }
 
         /// <summary>
-        /// Verifies how many times the user was asked.
+        /// Verifies how many times the main window was brought to the front.
         /// </summary>
-        /// <param name="times">The expected number of prompts.</param>
-        private void VerifyAsked(Times times) =>
-            _dialogServiceMock.Verify(x => x.AskYesNoCancel(It.IsAny<string>(), It.IsAny<string>()), times);
+        /// <param name="times">The expected number of times.</param>
+        private void VerifyBroughtToFront(Times times) =>
+            _mainWindowActivatorMock.Verify(x => x.BringToFront(), times);
 
         /// <summary>
-        /// Makes the unsaved-changes prompt return the supplied answer.
+        /// Verifies how many times the settings were saved and discarded.
         /// </summary>
-        /// <param name="answer">The answer the prompt should return.</param>
-        private void SetupAnswer(MessageBoxResult answer)
+        /// <param name="saved">The expected number of saves.</param>
+        /// <param name="discarded">The expected number of discards.</param>
+        private void VerifySettings(Times saved, Times discarded)
         {
-            _dialogServiceMock
-                .Setup(x => x.AskYesNoCancel(It.IsAny<string>(), "Unsaved Changes"))
-                .Returns(answer);
+            _unsavedSettingsMock.Verify(x => x.TrySaveChangesAsync(), saved);
+            _unsavedSettingsMock.Verify(x => x.DiscardChanges(), discarded);
         }
     }
 }

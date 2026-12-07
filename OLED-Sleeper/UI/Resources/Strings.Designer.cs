@@ -479,29 +479,47 @@ namespace OLED_Sleeper.UI.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Monitor Configuration Error.
+        ///   Looks up a localized string similar to These monitors can&apos;t be saved yet.
         /// </summary>
-        public static string SaveError_Caption {
+        public static string SaveError_HeadingManyMonitors {
             get {
-                return ResourceManager.GetString("SaveError_Caption", resourceCulture);
+                return ResourceManager.GetString("SaveError_HeadingManyMonitors", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to One or more monitors have configuration issues and cannot be saved:.
+        ///   Looks up a localized string similar to This monitor can&apos;t be saved yet.
         /// </summary>
-        public static string SaveError_Heading {
+        public static string SaveError_HeadingOneMonitor {
             get {
-                return ResourceManager.GetString("SaveError_Heading", resourceCulture);
+                return ResourceManager.GetString("SaveError_HeadingOneMonitor", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to To resolve these issues, either update the highlighted fields or uncheck &apos;Manage&apos; for the affected monitor(s)..
+        ///   Looks up a localized string similar to Your changes couldn&apos;t be saved.
         /// </summary>
-        public static string SaveError_Resolution {
+        public static string SaveError_HeadingWriteFailed {
             get {
-                return ResourceManager.GetString("SaveError_Resolution", resourceCulture);
+                return ResourceManager.GetString("SaveError_HeadingWriteFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pick a monitor to go to its settings..
+        /// </summary>
+        public static string SaveError_Hint {
+            get {
+                return ResourceManager.GetString("SaveError_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to OLED Sleeper couldn&apos;t write its settings file. Please try again..
+        /// </summary>
+        public static string SaveError_HintWriteFailed {
+            get {
+                return ResourceManager.GetString("SaveError_HintWriteFailed", resourceCulture);
             }
         }
         
@@ -619,29 +637,56 @@ namespace OLED_Sleeper.UI.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Unsaved Changes.
+        ///   Looks up a localized string similar to OLED Sleeper is about to exit..
         /// </summary>
-        public static string UnsavedChanges_Caption {
+        public static string UnsavedChanges_AboutToExit {
             get {
-                return ResourceManager.GetString("UnsavedChanges_Caption", resourceCulture);
+                return ResourceManager.GetString("UnsavedChanges_AboutToExit", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You have unsaved changes. Would you like to save them before exiting?.
+        ///   Looks up a localized string similar to The window is about to hide..
         /// </summary>
-        public static string UnsavedChanges_ExitQuestion {
+        public static string UnsavedChanges_AboutToHide {
             get {
-                return ResourceManager.GetString("UnsavedChanges_ExitQuestion", resourceCulture);
+                return ResourceManager.GetString("UnsavedChanges_AboutToHide", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You have unsaved changes. Would you like to save them before hiding the window?.
+        ///   Looks up a localized string similar to The monitors are about to reload..
         /// </summary>
-        public static string UnsavedChanges_HideQuestion {
+        public static string UnsavedChanges_AboutToReload {
             get {
-                return ResourceManager.GetString("UnsavedChanges_HideQuestion", resourceCulture);
+                return ResourceManager.GetString("UnsavedChanges_AboutToReload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string UnsavedChanges_Cancel {
+            get {
+                return ResourceManager.GetString("UnsavedChanges_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save changes to these monitors?.
+        /// </summary>
+        public static string UnsavedChanges_QuestionManyMonitors {
+            get {
+                return ResourceManager.GetString("UnsavedChanges_QuestionManyMonitors", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save changes to this monitor?.
+        /// </summary>
+        public static string UnsavedChanges_QuestionOneMonitor {
+            get {
+                return ResourceManager.GetString("UnsavedChanges_QuestionOneMonitor", resourceCulture);
             }
         }
     }

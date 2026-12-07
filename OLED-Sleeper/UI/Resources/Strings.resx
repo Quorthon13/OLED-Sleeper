@@ -166,23 +166,38 @@ stays lit behind the black overlay.</value>
   <data name="TimeUnit_Hours" xml:space="preserve">
     <value>Hours</value>
   </data>
-  <data name="SaveError_Caption" xml:space="preserve">
-    <value>Monitor Configuration Error</value>
+  <data name="SaveError_HeadingOneMonitor" xml:space="preserve">
+    <value>This monitor can't be saved yet</value>
   </data>
-  <data name="SaveError_Heading" xml:space="preserve">
-    <value>One or more monitors have configuration issues and cannot be saved:</value>
+  <data name="SaveError_HeadingManyMonitors" xml:space="preserve">
+    <value>These monitors can't be saved yet</value>
   </data>
-  <data name="SaveError_Resolution" xml:space="preserve">
-    <value>To resolve these issues, either update the highlighted fields or uncheck 'Manage' for the affected monitor(s).</value>
+  <data name="SaveError_HeadingWriteFailed" xml:space="preserve">
+    <value>Your changes couldn't be saved</value>
   </data>
-  <data name="UnsavedChanges_Caption" xml:space="preserve">
-    <value>Unsaved Changes</value>
+  <data name="SaveError_Hint" xml:space="preserve">
+    <value>Pick a monitor to go to its settings.</value>
   </data>
-  <data name="UnsavedChanges_HideQuestion" xml:space="preserve">
-    <value>You have unsaved changes. Would you like to save them before hiding the window?</value>
+  <data name="SaveError_HintWriteFailed" xml:space="preserve">
+    <value>OLED Sleeper couldn't write its settings file. Please try again.</value>
   </data>
-  <data name="UnsavedChanges_ExitQuestion" xml:space="preserve">
-    <value>You have unsaved changes. Would you like to save them before exiting?</value>
+  <data name="UnsavedChanges_QuestionOneMonitor" xml:space="preserve">
+    <value>Save changes to this monitor?</value>
+  </data>
+  <data name="UnsavedChanges_QuestionManyMonitors" xml:space="preserve">
+    <value>Save changes to these monitors?</value>
+  </data>
+  <data name="UnsavedChanges_AboutToHide" xml:space="preserve">
+    <value>The window is about to hide.</value>
+  </data>
+  <data name="UnsavedChanges_AboutToExit" xml:space="preserve">
+    <value>OLED Sleeper is about to exit.</value>
+  </data>
+  <data name="UnsavedChanges_AboutToReload" xml:space="preserve">
+    <value>The monitors are about to reload.</value>
+  </data>
+  <data name="UnsavedChanges_Cancel" xml:space="preserve">
+    <value>Cancel</value>
   </data>
   <data name="Tray_Open" xml:space="preserve">
     <value>Open</value>

@@ -377,15 +377,18 @@ namespace OLED_Sleeper.UI.ViewModels
         /// <summary>
         /// Gets whether the current configuration is valid according to all validation rules.
         /// </summary>
-        public bool IsValid
-        {
-            get
-            {
-                if (!IsManaged) return true; // Unmanaged monitors are always "valid"
+        public bool IsValid => Errors.Count == 0;
 
-                return ValidateIdleValue() == null && ValidateActiveConditions() == null && ValidateBehavior() == null;
-            }
-        }
+        /// <summary>
+        /// Gets the error messages for the current configuration. Always empty for an unmanaged monitor.
+        /// </summary>
+        public IReadOnlyList<string> Errors =>
+            new[] { BehaviorError, IdleValueError, ActiveConditionsError }.Where(error => error.Length > 0).ToList();
+
+        /// <summary>
+        /// Gets the error messages as one text, a line each.
+        /// </summary>
+        public string ErrorText => string.Join(Environment.NewLine, Errors);
 
         /// <summary>
         /// Gets the error message for the entire object. Not used in this implementation.
