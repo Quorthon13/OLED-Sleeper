@@ -1,5 +1,6 @@
 using OLED_Sleeper.Features.UserSettings.Services.Interfaces;
 using OLED_Sleeper.UI.Helpers;
+using OLED_Sleeper.UI.Resources;
 using OLED_Sleeper.UI.Services.Interfaces;
 using OLED_Sleeper.UI.ViewModels;
 
@@ -28,7 +29,7 @@ namespace OLED_Sleeper.UI.Services
             var error = MonitorSettingsValidator.BuildValidationError(monitors);
             if (error != null)
             {
-                _dialogService.ShowError(error, "Monitor Configuration Error");
+                _dialogService.ShowError(error, Strings.SaveError_Caption);
                 return false;
             }
 

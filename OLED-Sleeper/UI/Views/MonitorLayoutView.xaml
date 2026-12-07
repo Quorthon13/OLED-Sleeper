@@ -12,6 +12,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:converters="clr-namespace:OLED_Sleeper.UI.Converters"
+             xmlns:loc="clr-namespace:OLED_Sleeper.UI.Localization"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800"
              IsVisibleChanged="UserControl_IsVisibleChanged"
@@ -131,7 +132,7 @@
                                 <Ellipse Width="10" Height="10" Fill="#F5A623"
                                          HorizontalAlignment="Right" VerticalAlignment="Top"
                                          Margin="0,5,5,0"
-                                         ToolTip="This monitor has unsaved changes."
+                                         ToolTip="{loc:Text MonitorLayout_UnsavedChanges}"
                                          Visibility="{Binding IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}"
                                          ToolTipService.InitialShowDelay="200" />
                                 <!-- Monitor title and resolution -->
@@ -151,7 +152,7 @@
         </Border>
 
         <!-- Layout Title -->
-        <TextBlock Text="Display Layout" IsHitTestVisible="False"
+        <TextBlock Text="{loc:Text MonitorLayout_Title}" IsHitTestVisible="False"
                    Foreground="{StaticResource SecondaryForegroundColor}" FontSize="14" FontWeight="Light"
                    HorizontalAlignment="Left" VerticalAlignment="Top"
                    Margin="15,10,0,0" />
@@ -161,6 +162,6 @@
                 Style="{StaticResource RefreshButtonStyle}"
                 HorizontalAlignment="Right" VerticalAlignment="Top"
                 Margin="0,8,8,0" Width="30" Height="30"
-                ToolTip="Reload Monitors" />
+                ToolTip="{loc:Text MonitorLayout_ReloadMonitors}" />
     </Grid>
 </UserControl>
