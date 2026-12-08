@@ -99,7 +99,7 @@
                                 <Setter TargetName="IndeterminateRoot" Property="Visibility" Value="Visible" />
 
                                 <Trigger.EnterActions>
-                                    <BeginStoryboard>
+                                    <BeginStoryboard x:Name="IndeterminateAnimation">
                                         <Storyboard RepeatBehavior="Forever">
                                             <DoubleAnimation
                                         Storyboard.TargetName="IndeterminateIndicator"
@@ -110,6 +110,9 @@
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="IndeterminateAnimation" />
+                                </Trigger.ExitActions>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -183,7 +186,7 @@
                   Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <ProgressBar Style="{StaticResource LoadingProgressBarStyle}"
-                                 IsIndeterminate="True"
+                                 IsIndeterminate="{Binding IsLoading}"
                                  Width="300" />
                     <TextBlock Text="{loc:Text MainWindow_LoadingMonitors}"
                                Foreground="White"
