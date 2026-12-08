@@ -89,14 +89,27 @@ namespace OLED_Sleeper.Features.MonitorState.Helpers
         /// </summary>
         /// <param name="first">The first reading of the panel.</param>
         /// <param name="second">The second reading of the panel.</param>
-        /// <returns>True when both describe the same name, rectangle, scaling and role; otherwise, false.</returns>
+        /// <returns>True when both describe the same name, rectangle, scaling, role and numbering; otherwise, false.</returns>
         private static bool HasSamePlacement(MonitorInfo first, MonitorInfo second)
         {
             return first.DeviceName == second.DeviceName
                 && first.Bounds == second.Bounds
                 && first.Dpi == second.Dpi
                 && first.IsPrimary == second.IsPrimary
-                && first.DisplayNumber == second.DisplayNumber
+                && HasSameNumbering(first, second);
+        }
+
+        /// <summary>
+        /// Compares how Windows numbers a paired panel. The numbers count as equal when either reading could not get one.
+        /// </summary>
+        /// <param name="first">The first reading of the panel.</param>
+        /// <param name="second">The second reading of the panel.</param>
+        /// <returns>True when the numbers match, or either reading fell back to the device name; otherwise, false.</returns>
+        private static bool HasSameNumbering(MonitorInfo first, MonitorInfo second)
+        {
+            if (first.IsDisplayNumberFallback || second.IsDisplayNumberFallback) return true;
+
+            return first.DisplayNumber == second.DisplayNumber
                 && first.TopologyLabel == second.TopologyLabel;
         }
     }

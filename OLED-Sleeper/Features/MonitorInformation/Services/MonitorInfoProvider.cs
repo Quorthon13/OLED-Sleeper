@@ -1,3 +1,4 @@
+using OLED_Sleeper.Features.MonitorInformation.Helpers;
 using OLED_Sleeper.Features.MonitorInformation.Models;
 using OLED_Sleeper.Features.MonitorInformation.Services.Interfaces;
 using OLED_Sleeper.Native;
@@ -14,10 +15,12 @@ namespace OLED_Sleeper.Features.MonitorInformation.Services
     /// </summary>
     public class MonitorInfoProvider : IMonitorInfoProvider
     {
+        private const int MaxQueryAttempts = 3;
+
         /// <inheritdoc />
         public List<MonitorInfo> GetAllMonitorsBasicInfo()
         {
-            var identitiesByDeviceName = MapDeviceNamesToIdentities();
+            var identitiesByDeviceName = MonitorIdentityResolver.Resolve(ReadDesktopSurfaces(), ReadDisplayPaths());
             var monitors = new List<MonitorInfo>();
 
             NativeMethods.MonitorEnumProc callback = (IntPtr hMonitor, IntPtr hdcMonitor, ref NativeMethods.Rect lprcMonitor, IntPtr dwData) =>
@@ -28,7 +31,7 @@ namespace OLED_Sleeper.Features.MonitorInformation.Services
                     NativeMethods.GetDpiForMonitor(hMonitor, NativeMethods.MonitorDpiType.MDT_EFFECTIVE_DPI, out uint dpiX, out _);
                     identitiesByDeviceName.TryGetValue(mi.szDevice, out var identity);
 
-                    if (string.IsNullOrEmpty(identity.HardwareId))
+                    if (string.IsNullOrEmpty(identity?.HardwareId))
                     {
                         Log.Debug("No hardware ID resolved for {DeviceName}.", mi.szDevice);
                     }
@@ -36,8 +39,8 @@ namespace OLED_Sleeper.Features.MonitorInformation.Services
                     monitors.Add(new MonitorInfo
                     {
                         DeviceName = mi.szDevice,
-                        HardwareId = identity.HardwareId ?? string.Empty,
-                        TopologyLabel = identity.TopologyLabel ?? string.Empty,
+                        HardwareId = identity?.HardwareId ?? string.Empty,
+                        TopologyLabel = identity?.TopologyLabel ?? string.Empty,
                         Bounds = new Rect(
                             mi.rcMonitor.left,
                             mi.rcMonitor.top,
@@ -45,7 +48,8 @@ namespace OLED_Sleeper.Features.MonitorInformation.Services
                             mi.rcMonitor.bottom - mi.rcMonitor.top),
                         IsPrimary = (mi.dwFlags & NativeMethods.MONITORINFOF_PRIMARY) == NativeMethods.MONITORINFOF_PRIMARY,
                         Dpi = dpiX,
-                        DisplayNumber = ParseDisplayNumber(mi.szDevice)
+                        DisplayNumber = identity?.DisplayNumber ?? ParseDisplayNumber(mi.szDevice),
+                        IsDisplayNumberFallback = identity?.DisplayNumber == null
                     });
                 }
                 return true;
@@ -114,168 +118,142 @@ namespace OLED_Sleeper.Features.MonitorInformation.Services
         }
 
         /// <summary>
-        /// Walks the attached display adapters once and works out which monitor each adapter's desktop
-        /// surface belongs to.
+        /// Reads the surfaces that make up the desktop and the panels listed under each one.
         /// </summary>
-        /// <returns>The identity of each adapter that resolved one.</returns>
-        private static Dictionary<string, MonitorIdentity> MapDeviceNamesToIdentities()
+        /// <returns>The desktop surfaces.</returns>
+        private static List<DesktopSurface> ReadDesktopSurfaces()
         {
-            var identitiesByDeviceName = new Dictionary<string, MonitorIdentity>();
+            var surfaces = new List<DesktopSurface>();
             var adapter = new NativeMethods.DISPLAY_DEVICE { cb = Marshal.SizeOf(typeof(NativeMethods.DISPLAY_DEVICE)) };
-            List<DisplayPath>? displayPaths = null;
 
             for (uint adapterIndex = 0; NativeMethods.EnumDisplayDevices(null, adapterIndex, ref adapter, 0); adapterIndex++)
             {
                 if ((adapter.StateFlags & NativeMethods.DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) == 0) continue;
 
-                var hardwareIds = ReadMonitorHardwareIds(adapter.DeviceName);
-                if (hardwareIds.Count == 0) continue;
-
-                var identity = hardwareIds.Count == 1
-                    ? new MonitorIdentity(hardwareIds[0], string.Empty)
-                    : ResolveDuplicatedIdentity(adapter.DeviceName, hardwareIds, displayPaths ??= ReadActiveDisplayPaths());
-
-                if (string.IsNullOrEmpty(identity.HardwareId)) continue;
-
-                identitiesByDeviceName[adapter.DeviceName] = identity;
+                surfaces.Add(new DesktopSurface(adapter.DeviceName, ReadSurfacePanels(adapter.DeviceName)));
             }
 
-            return identitiesByDeviceName;
+            return surfaces;
         }
 
         /// <summary>
-        /// Reads the hardware ID of every monitor an adapter reports, by child index.
+        /// Reads the panels Windows lists under a desktop surface.
         /// </summary>
-        /// <param name="adapterDeviceName">The adapter's device name, such as <c>\\.\DISPLAY1</c>.</param>
-        /// <returns>The hardware IDs, with an empty entry for any child that reported none.</returns>
-        private static List<string> ReadMonitorHardwareIds(string adapterDeviceName)
+        /// <param name="surfaceDeviceName">The surface's device name, such as <c>\\.\DISPLAY1</c>.</param>
+        /// <returns>The panels. The hardware ID is empty on a panel that reported none.</returns>
+        private static List<SurfacePanel> ReadSurfacePanels(string surfaceDeviceName)
         {
-            var hardwareIds = new List<string>();
+            var panels = new List<SurfacePanel>();
             var monitorDevice = new NativeMethods.DISPLAY_DEVICE { cb = Marshal.SizeOf(typeof(NativeMethods.DISPLAY_DEVICE)) };
 
-            for (uint childIndex = 0; NativeMethods.EnumDisplayDevices(adapterDeviceName, childIndex, ref monitorDevice, 0); childIndex++)
+            for (uint childIndex = 0; NativeMethods.EnumDisplayDevices(surfaceDeviceName, childIndex, ref monitorDevice, 0); childIndex++)
             {
-                hardwareIds.Add(monitorDevice.DeviceID ?? string.Empty);
+                string hardwareId = monitorDevice.DeviceID ?? string.Empty;
+                bool devicePathRead = NativeMethods.EnumDisplayDevices(
+                    surfaceDeviceName, childIndex, ref monitorDevice, NativeMethods.EDD_GET_DEVICE_INTERFACE_NAME);
+
+                panels.Add(new SurfacePanel(hardwareId, devicePathRead ? monitorDevice.DeviceID ?? string.Empty : string.Empty));
             }
 
-            return hardwareIds;
+            return panels;
         }
 
         /// <summary>
-        /// Works out the identity of an adapter reporting more than one monitor, which is what a duplicated
-        /// desktop surface looks like. The children come in no useful order — a virtual display can sit at
-        /// index zero while the panel the surface belongs to sits below it — so the active display paths
-        /// decide: the panel this adapter's own path drives is the monitor, and every child holding a path of
-        /// its own contributes its display number to the label Windows shows, such as <c>1|2</c>.
+        /// Reads the display path of every connected panel. Panels turned off in the Windows display settings are included.
         /// </summary>
-        /// <param name="adapterDeviceName">The adapter's device name, such as <c>\\.\DISPLAY1</c>.</param>
-        /// <param name="hardwareIds">The adapter's hardware IDs, by child index.</param>
-        /// <param name="displayPaths">The active display paths, in the order Windows numbers them.</param>
-        /// <returns>The identity, falling back to the first child when no path named the surface's panel.</returns>
-        private static MonitorIdentity ResolveDuplicatedIdentity(
-            string adapterDeviceName, List<string> hardwareIds, List<DisplayPath> displayPaths)
+        /// <returns>The paths, active ones first. Empty when the display configuration could not be read.</returns>
+        private static List<DisplayPath> ReadDisplayPaths()
         {
-            string surfaceDevicePath = displayPaths
-                .FirstOrDefault(path => string.Equals(path.GdiDeviceName, adapterDeviceName, StringComparison.OrdinalIgnoreCase))
-                .DevicePath ?? string.Empty;
-
-            var monitorDevice = new NativeMethods.DISPLAY_DEVICE { cb = Marshal.SizeOf(typeof(NativeMethods.DISPLAY_DEVICE)) };
-            string hardwareId = string.Empty;
-            var displayNumbers = new List<int>();
-
-            for (uint childIndex = 0; childIndex < hardwareIds.Count; childIndex++)
-            {
-                if (!NativeMethods.EnumDisplayDevices(
-                        adapterDeviceName, childIndex, ref monitorDevice, NativeMethods.EDD_GET_DEVICE_INTERFACE_NAME))
-                {
-                    break;
-                }
-
-                string devicePath = monitorDevice.DeviceID ?? string.Empty;
-                if (devicePath.Length == 0) continue;
-
-                if (string.Equals(devicePath, surfaceDevicePath, StringComparison.OrdinalIgnoreCase))
-                {
-                    hardwareId = hardwareIds[(int)childIndex];
-                }
-
-                int pathIndex = displayPaths.FindIndex(
-                    path => string.Equals(path.DevicePath, devicePath, StringComparison.OrdinalIgnoreCase));
-
-                if (pathIndex >= 0) displayNumbers.Add(pathIndex + 1);
-            }
-
-            if (hardwareId.Length == 0)
-            {
-                Log.Debug("{DeviceName} reports {Count} monitors and no active display path named one of them. Falling back to {HardwareId}.",
-                    adapterDeviceName, hardwareIds.Count, hardwareIds[0]);
-                hardwareId = hardwareIds[0];
-            }
-
-            displayNumbers.Sort();
-            string topologyLabel = displayNumbers.Count > 1 ? string.Join('|', displayNumbers) : string.Empty;
-            return new MonitorIdentity(hardwareId, topologyLabel);
+            return QueryDisplayPaths()
+                .Where(path => IsActive(path) || path.targetInfo.targetAvailable)
+                .DistinctBy(path => (path.targetInfo.adapterId, path.targetInfo.id))
+                .Select(path => new DisplayPath(
+                    ((long)path.targetInfo.adapterId.HighPart << 32) | path.targetInfo.adapterId.LowPart,
+                    path.targetInfo.id,
+                    ReadDevicePath(path.targetInfo),
+                    IsActive(path) ? ReadGdiDeviceName(path.sourceInfo) : string.Empty,
+                    IsActive(path)))
+                .ToList();
         }
 
         /// <summary>
-        /// Reads the display paths that make up the current desktop, in the order Windows numbers them:
-        /// the first path is display 1.
+        /// Asks Windows for every possible display path, and tries again if the displays change during the query.
         /// </summary>
-        /// <returns>The active paths, empty when the display configuration could not be read.</returns>
-        private static List<DisplayPath> ReadActiveDisplayPaths()
+        /// <returns>The paths, active ones first. Empty when they could not be read.</returns>
+        private static NativeMethods.DISPLAYCONFIG_PATH_INFO[] QueryDisplayPaths()
         {
-            var displayPaths = new List<DisplayPath>();
+            int result = NativeMethods.ERROR_INSUFFICIENT_BUFFER;
 
-            if (NativeMethods.GetDisplayConfigBufferSizes(
-                    NativeMethods.QDC_ONLY_ACTIVE_PATHS, out uint pathCount, out uint modeCount) != 0)
+            for (int attempt = 0; attempt < MaxQueryAttempts && result == NativeMethods.ERROR_INSUFFICIENT_BUFFER; attempt++)
             {
-                return displayPaths;
+                result = NativeMethods.GetDisplayConfigBufferSizes(
+                    NativeMethods.QDC_ALL_PATHS, out uint pathCount, out uint modeCount);
+                if (result != NativeMethods.ERROR_SUCCESS) break;
+
+                var paths = new NativeMethods.DISPLAYCONFIG_PATH_INFO[pathCount];
+                var modes = new NativeMethods.DISPLAYCONFIG_MODE_INFO[modeCount];
+
+                result = NativeMethods.QueryDisplayConfig(
+                    NativeMethods.QDC_ALL_PATHS, ref pathCount, paths, ref modeCount, modes, nint.Zero);
+                if (result == NativeMethods.ERROR_SUCCESS) return paths[..(int)pathCount];
             }
 
-            var paths = new NativeMethods.DISPLAYCONFIG_PATH_INFO[pathCount];
-            var modes = new NativeMethods.DISPLAYCONFIG_MODE_INFO[modeCount];
+            Log.Debug("The display configuration could not be read. Win32 error {ErrorCode}.", result);
+            return [];
+        }
 
-            if (NativeMethods.QueryDisplayConfig(
-                    NativeMethods.QDC_ONLY_ACTIVE_PATHS, ref pathCount, paths, ref modeCount, modes, nint.Zero) != 0)
+        /// <summary>
+        /// Determines whether a display path is part of the desktop.
+        /// </summary>
+        /// <param name="path">The display path.</param>
+        /// <returns>True when the path is active; otherwise, false.</returns>
+        private static bool IsActive(NativeMethods.DISPLAYCONFIG_PATH_INFO path) =>
+            (path.flags & NativeMethods.DISPLAYCONFIG_PATH_ACTIVE) != 0;
+
+        /// <summary>
+        /// Reads the GDI device name of the desktop surface on a display path.
+        /// </summary>
+        /// <param name="source">The path's source, which is the desktop surface.</param>
+        /// <returns>The device name, such as <c>\\.\DISPLAY1</c>. Empty when it could not be read.</returns>
+        private static string ReadGdiDeviceName(NativeMethods.DISPLAYCONFIG_PATH_SOURCE_INFO source)
+        {
+            var sourceName = new NativeMethods.DISPLAYCONFIG_SOURCE_DEVICE_NAME
             {
-                return displayPaths;
-            }
-
-            for (uint pathIndex = 0; pathIndex < pathCount; pathIndex++)
-            {
-                var path = paths[pathIndex];
-
-                var sourceName = new NativeMethods.DISPLAYCONFIG_SOURCE_DEVICE_NAME
+                header = new NativeMethods.DISPLAYCONFIG_DEVICE_INFO_HEADER
                 {
-                    header = new NativeMethods.DISPLAYCONFIG_DEVICE_INFO_HEADER
-                    {
-                        type = NativeMethods.DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
-                        size = (uint)Marshal.SizeOf(typeof(NativeMethods.DISPLAYCONFIG_SOURCE_DEVICE_NAME)),
-                        adapterId = path.sourceInfo.adapterId,
-                        id = path.sourceInfo.id
-                    }
-                };
+                    type = NativeMethods.DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+                    size = (uint)Marshal.SizeOf(typeof(NativeMethods.DISPLAYCONFIG_SOURCE_DEVICE_NAME)),
+                    adapterId = source.adapterId,
+                    id = source.id
+                }
+            };
 
-                var targetName = new NativeMethods.DISPLAYCONFIG_TARGET_DEVICE_NAME
+            return NativeMethods.DisplayConfigGetDeviceInfo(ref sourceName) == NativeMethods.ERROR_SUCCESS
+                ? sourceName.viewGdiDeviceName
+                : string.Empty;
+        }
+
+        /// <summary>
+        /// Reads the device interface path of the panel on a display path.
+        /// </summary>
+        /// <param name="target">The path's target, which is the panel.</param>
+        /// <returns>The device interface path. Empty when it could not be read.</returns>
+        private static string ReadDevicePath(NativeMethods.DISPLAYCONFIG_PATH_TARGET_INFO target)
+        {
+            var targetName = new NativeMethods.DISPLAYCONFIG_TARGET_DEVICE_NAME
+            {
+                header = new NativeMethods.DISPLAYCONFIG_DEVICE_INFO_HEADER
                 {
-                    header = new NativeMethods.DISPLAYCONFIG_DEVICE_INFO_HEADER
-                    {
-                        type = NativeMethods.DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
-                        size = (uint)Marshal.SizeOf(typeof(NativeMethods.DISPLAYCONFIG_TARGET_DEVICE_NAME)),
-                        adapterId = path.targetInfo.adapterId,
-                        id = path.targetInfo.id
-                    }
-                };
+                    type = NativeMethods.DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
+                    size = (uint)Marshal.SizeOf(typeof(NativeMethods.DISPLAYCONFIG_TARGET_DEVICE_NAME)),
+                    adapterId = target.adapterId,
+                    id = target.id
+                }
+            };
 
-                bool sourceRead = NativeMethods.DisplayConfigGetDeviceInfo(ref sourceName) == 0;
-                bool targetRead = NativeMethods.DisplayConfigGetDeviceInfo(ref targetName) == 0;
-
-                displayPaths.Add(new DisplayPath(
-                    sourceRead ? sourceName.viewGdiDeviceName : string.Empty,
-                    targetRead ? targetName.monitorDevicePath : string.Empty));
-            }
-
-            return displayPaths;
+            return NativeMethods.DisplayConfigGetDeviceInfo(ref targetName) == NativeMethods.ERROR_SUCCESS
+                ? targetName.monitorDevicePath
+                : string.Empty;
         }
 
         /// <summary>
@@ -292,19 +270,5 @@ namespace OLED_Sleeper.Features.MonitorInformation.Services
             }
             return -1;
         }
-
-        /// <summary>
-        /// What a desktop surface is: the monitor it belongs to, and how Windows numbers the panels showing it.
-        /// </summary>
-        /// <param name="HardwareId">The hardware ID of the monitor the surface belongs to.</param>
-        /// <param name="TopologyLabel">The display numbers sharing the surface, such as <c>1|2</c>. Empty when it is not duplicated.</param>
-        private readonly record struct MonitorIdentity(string HardwareId, string TopologyLabel);
-
-        /// <summary>
-        /// One active display path: a desktop surface and the panel it drives.
-        /// </summary>
-        /// <param name="GdiDeviceName">The source's GDI device name, such as <c>\\.\DISPLAY1</c>.</param>
-        /// <param name="DevicePath">The target's device interface path.</param>
-        private readonly record struct DisplayPath(string GdiDeviceName, string DevicePath);
     }
 }
