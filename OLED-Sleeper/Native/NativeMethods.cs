@@ -11,14 +11,29 @@ namespace OLED_Sleeper.Native
         #region User Input and Window Management
 
         /// <summary>
-        /// Specifies the index for retrieving or setting a window's extended styles.
+        /// Specifies a window with no title bar.
         /// </summary>
-        public const int GWL_EXSTYLE = -20;
+        public const int WS_POPUP = unchecked((int)0x80000000);
 
         /// <summary>
-        /// Specifies that a window should not be activated when shown.
+        /// Specifies a window that is maximized.
+        /// </summary>
+        public const int WS_MAXIMIZE = 0x01000000;
+
+        /// <summary>
+        /// Specifies a window that stays above all non-topmost windows.
+        /// </summary>
+        public const int WS_EX_TOPMOST = 0x00000008;
+
+        /// <summary>
+        /// Specifies that a window should not be activated when the user clicks it.
         /// </summary>
         public const int WS_EX_NOACTIVATE = 0x08000000;
+
+        /// <summary>
+        /// Shows a window in its current size and position without activating it.
+        /// </summary>
+        public const int SW_SHOWNA = 8;
 
         /// <summary>
         /// Contains information about the last user input event.
@@ -81,25 +96,14 @@ namespace OLED_Sleeper.Native
         public static extern bool GetWindowRect(IntPtr hWnd, out Rect lpRect);
 
         /// <summary>
-        /// Retrieves information about the specified window's extended styles.
+        /// Sets the specified window's show state.
         /// </summary>
         /// <param name="hWnd">A handle to the window.</param>
-        /// <param name="nIndex">The zero-based offset to the value to be retrieved (use <see cref="GWL_EXSTYLE"/>).</param>
-        /// <returns>The value of the requested offset.</returns>
-        /// <seealso href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowlongptra"/>
+        /// <param name="nCmdShow">How the window is shown (use <see cref="SW_SHOWNA"/>).</param>
+        /// <returns>True if the window was previously visible; otherwise, false.</returns>
+        /// <seealso href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindow"/>
         [DllImport("user32.dll")]
-        public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
-
-        /// <summary>
-        /// Changes an attribute of the specified window. Use to set extended window styles.
-        /// </summary>
-        /// <param name="hWnd">A handle to the window.</param>
-        /// <param name="nIndex">The zero-based offset to the value to be set (use <see cref="GWL_EXSTYLE"/>).</param>
-        /// <param name="dwNewLong">The replacement value.</param>
-        /// <returns>The previous value of the specified offset.</returns>
-        /// <seealso href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowlongptra"/>
-        [DllImport("user32.dll")]
-        public static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
         /// <summary>
         /// Retrieves the name of the class to which the specified window belongs.
