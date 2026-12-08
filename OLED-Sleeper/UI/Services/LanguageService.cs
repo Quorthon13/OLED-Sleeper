@@ -21,7 +21,8 @@ namespace OLED_Sleeper.UI.Services
             CultureInfo.GetCultureInfo("en"),
             CultureInfo.GetCultureInfo("es"),
             CultureInfo.GetCultureInfo("pt-BR"),
-            CultureInfo.GetCultureInfo("zh-Hans")
+            CultureInfo.GetCultureInfo("zh-Hans"),
+            CultureInfo.GetCultureInfo("zh-Hant")
         ];
 
         /// <inheritdoc />

@@ -59,6 +59,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "pt_BR"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "zh_Hans"; MessagesFile: "Languages\ChineseSimplified.isl"
+Name: "zh_Hant"; MessagesFile: "Languages\ChineseTraditional.isl"
 
 [CustomMessages]
 ; AppCulture is the name LanguageService knows the language by.
@@ -81,6 +82,11 @@ zh_Hans.AppCulture=zh-Hans
 zh_Hans.StartupTask=开机时启动 OLED Sleeper
 zh_Hans.StartupTaskGroup=附加选项：
 zh_Hans.DesktopIconTask=创建桌面图标
+
+zh_Hant.AppCulture=zh-Hant
+zh_Hant.StartupTask=開機時自動啟動 OLED Sleeper
+zh_Hant.StartupTaskGroup=附加選項：
+zh_Hant.DesktopIconTask=建立桌面捷徑
 
 [Tasks]
 ; Optional installation tasks presented to the user.
