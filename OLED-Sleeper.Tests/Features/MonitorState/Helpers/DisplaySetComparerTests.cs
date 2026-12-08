@@ -174,6 +174,66 @@ namespace OLED_Sleeper.Tests.Features.MonitorState.Helpers
             Assert.False(equivalent);
         }
 
+        [Fact]
+        public void AreEquivalent_WhenTheDisplayNumberChanged_ReturnsFalse()
+        {
+            // Arrange
+            var first = Monitor("\\\\.\\DISPLAY1", PanelA, 0);
+            var second = Monitor("\\\\.\\DISPLAY1", PanelA, 0);
+            second.DisplayNumber = 2;
+
+            // Act
+            var equivalent = DisplaySetComparer.AreEquivalent([first], [second]);
+
+            // Assert
+            Assert.False(equivalent);
+        }
+
+        [Fact]
+        public void AreEquivalent_WhenTheTopologyLabelChanged_ReturnsFalse()
+        {
+            // Arrange
+            var first = Monitor("\\\\.\\DISPLAY1", PanelA, 0);
+            var second = Monitor("\\\\.\\DISPLAY1", PanelA, 0);
+            second.TopologyLabel = "1|2";
+
+            // Act
+            var equivalent = DisplaySetComparer.AreEquivalent([first], [second]);
+
+            // Assert
+            Assert.False(equivalent);
+        }
+
+        [Fact]
+        public void AreEquivalent_WhenEitherReadingFellBackToTheDeviceName_IgnoresTheNumbering()
+        {
+            // Arrange
+            var numbered = Monitor("\\\\.\\DISPLAY1", PanelA, 0);
+            numbered.DisplayNumber = 2;
+            numbered.TopologyLabel = "2|3";
+            var fallback = Monitor("\\\\.\\DISPLAY1", PanelA, 0);
+            fallback.IsDisplayNumberFallback = true;
+
+            // Act & Assert
+            Assert.True(DisplaySetComparer.AreEquivalent([numbered], [fallback]));
+            Assert.True(DisplaySetComparer.AreEquivalent([fallback], [numbered]));
+        }
+
+        [Fact]
+        public void AreEquivalent_WhenAMonitorThatFellBackToTheDeviceNameMoved_ReturnsFalse()
+        {
+            // Arrange
+            var first = Monitor("\\\\.\\DISPLAY1", PanelA, 0);
+            var second = Monitor("\\\\.\\DISPLAY1", PanelA, -2560);
+            second.IsDisplayNumberFallback = true;
+
+            // Act
+            var equivalent = DisplaySetComparer.AreEquivalent([first], [second]);
+
+            // Assert
+            Assert.False(equivalent);
+        }
+
         private static MonitorInfo Monitor(
             string deviceName,
             string hardwareId,

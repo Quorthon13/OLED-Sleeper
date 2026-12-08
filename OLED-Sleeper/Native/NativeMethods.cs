@@ -425,9 +425,24 @@ namespace OLED_Sleeper.Native
         #region Display Configuration (CCD)
 
         /// <summary>
-        /// Restricts a <see cref="QueryDisplayConfig"/> query to paths that are currently in use.
+        /// The code a Win32 call returns when it succeeds.
         /// </summary>
-        public const uint QDC_ONLY_ACTIVE_PATHS = 0x2;
+        public const int ERROR_SUCCESS = 0;
+
+        /// <summary>
+        /// The code <see cref="QueryDisplayConfig"/> returns when its arrays are too small for the current displays.
+        /// </summary>
+        public const int ERROR_INSUFFICIENT_BUFFER = 122;
+
+        /// <summary>
+        /// Asks <see cref="QueryDisplayConfig"/> for every possible path. Active paths come first.
+        /// </summary>
+        public const uint QDC_ALL_PATHS = 0x1;
+
+        /// <summary>
+        /// Set in <see cref="DISPLAYCONFIG_PATH_INFO.flags"/> when the path is part of the desktop.
+        /// </summary>
+        public const uint DISPLAYCONFIG_PATH_ACTIVE = 0x1;
 
         /// <summary>
         /// Asks <see cref="DisplayConfigGetDeviceInfo(ref DISPLAYCONFIG_SOURCE_DEVICE_NAME)"/> for the GDI device name of a source.
@@ -565,7 +580,7 @@ namespace OLED_Sleeper.Native
         /// <summary>
         /// Retrieves the array sizes <see cref="QueryDisplayConfig"/> needs.
         /// </summary>
-        /// <param name="flags">The topology to size for, such as <see cref="QDC_ONLY_ACTIVE_PATHS"/>.</param>
+        /// <param name="flags">The topology to size for, such as <see cref="QDC_ALL_PATHS"/>.</param>
         /// <param name="numPathArrayElements">Receives the number of path elements.</param>
         /// <param name="numModeInfoArrayElements">Receives the number of mode elements.</param>
         /// <returns>ERROR_SUCCESS (0) on success; otherwise, a Win32 error code.</returns>
@@ -574,9 +589,9 @@ namespace OLED_Sleeper.Native
         public static extern int GetDisplayConfigBufferSizes(uint flags, out uint numPathArrayElements, out uint numModeInfoArrayElements);
 
         /// <summary>
-        /// Retrieves the display paths that make up the current desktop.
+        /// Retrieves the display paths of the current display configuration.
         /// </summary>
-        /// <param name="flags">The topology to query, such as <see cref="QDC_ONLY_ACTIVE_PATHS"/>.</param>
+        /// <param name="flags">The topology to query, such as <see cref="QDC_ALL_PATHS"/>.</param>
         /// <param name="numPathArrayElements">On entry the array size, on return the number of paths written.</param>
         /// <param name="pathArray">Receives the paths.</param>
         /// <param name="numModeInfoArrayElements">On entry the array size, on return the number of modes written.</param>

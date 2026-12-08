@@ -42,9 +42,15 @@ namespace OLED_Sleeper.Features.MonitorInformation.Models
         public uint Dpi { get; set; }
 
         /// <summary>
-        /// Gets or sets the display number (e.g., 1 for DISPLAY1).
+        /// Gets or sets the number the Windows display settings show for this monitor.
+        /// When that number is not known, this is the number at the end of <see cref="DeviceName"/>.
         /// </summary>
         public int DisplayNumber { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether <see cref="DisplayNumber"/> comes from <see cref="DeviceName"/>.
+        /// </summary>
+        public bool IsDisplayNumberFallback { get; set; }
 
         /// <summary>
         /// Gets or sets what a DDC/CI probe of this monitor reported.
